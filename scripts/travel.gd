@@ -1,0 +1,424 @@
+extends Node3D
+## Cities, train journey, dynamic GTA-style sky/lighting, clock and world save.
+
+const Action := preload("res://scripts/action.gd")
+const Art := preload("res://scripts/art.gd")
+const Materials := preload("res://scripts/materials.gd")
+const Sound := preload("res://scripts/sound.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
+const SAVE := "user://world.json"
+const ZONES := {"apartment": Vector3.ZERO, "northbridge": Vector3(100, 0, 0), "train": Vector3(200, 0, 0), "westhaven": Vector3(300, 0, 0), "ironvale": Vector3(400, 0, 0), "blackmoor": Vector3(500, 0, 0)}
+const NAMES := {"apartment": "Your apartment", "northbridge": "Northbridge", "train": "On the train", "westhaven": "Westhaven", "ironvale": "Ironvale", "blackmoor": "Blackmoor"}
+const CITIES := ["northbridge", "westhaven", "ironvale", "blackmoor"]
+const ITEMS := {"pass": ["rail pass (free tickets)", 300], "first": ["first-class card (faster trains)", 150], "lamp": ["desk lamp for home", 60]}
+const ARRIVE := Vector3(0, 0.05, -9)
+
+var player: CharacterBody3D
+var computer: Node
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var jobs
+var zone := "apartment"
+var minutes := 480.0
+var ticket := ""
+var dest := ""
+var left := 0.0
+var message := ""
+var timer := 0.0
+var sun := DirectionalLight3D.new()
+var hud := Label.new()
+var zones := {}
+var scenery: Array[Node3D] = []
+var street_lights: Array[OmniLight3D] = []
+var owned := []
+var rumble := AudioStreamPlayer.new()
+var ambience := AudioStreamPlayer.new()
+var beep := AudioStreamPlayer.new()
+var show_fps := false
+var desk_lamp := OmniLight3D.new()
+
+func _ready() -> void:
+	var home := get_parent()
+	player = home.get_node("Player")
+	computer = home.get_node("Computer")
+	jobs = computer.desktop.shell.jobs
+	env = home.find_children("*", "WorldEnvironment", false, false)[0].environment
+	sky_mat = env.sky.sky_material as ProceduralSkyMaterial
+	sun.rotation_degrees = Vector3(-55, 30, 0)
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.03
+	sun.visible = false
+	add_child(sun)
+
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var hud_panel := PanelContainer.new()
+	hud_panel.add_theme_stylebox_override("panel", UITheme.pill())
+	hud_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hud_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud_panel.offset_left = 16
+	hud_panel.offset_top = -14
+	hud_panel.offset_bottom = -14
+	layer.add_child(hud_panel)
+	hud.add_theme_font_size_override("font_size", 14)
+	hud_panel.add_child(hud)
+
+	_action(self, Vector3(1.0, 2.2, 0.12), Vector3(0, 1.1, 2.95), Color(0.35, 0.2, 0.1), "Go outside", func(): go("northbridge", Vector3(0, 0.05, 12), 0.0))
+	_action(self, Vector3(1.3, 0.06, 1.9), Vector3(-2.2, 0.53, 1.6), Color(0.25, 0.35, 0.5), "Sleep until morning", sleep).get_child(0).hide()
+	_city("northbridge", "Maya Rao", Color(0.55, 0.35, 0.28))
+	_city("westhaven", "Dr. Sen", Color(0.3, 0.45, 0.4))
+	_city("ironvale", "Mr. Kade", Color(0.35, 0.42, 0.55))
+	_city("blackmoor", "Rook", Color(0.3, 0.28, 0.26))
+	var z := 0.0
+	for id in ITEMS:
+		_action(zones.ironvale, Vector3(0.7, 1.2, 0.7), Vector3(-6, 0.6, z), Color(0.7, 0.3, 0.6), "Buy %s ($%d)" % ITEMS[id], buy_item.bind(id))
+		z += 2.0
+	_sign(zones.ironvale, "Tech Shop", Vector3(-6, 2.2, 2))
+	_action(zones.northbridge, Vector3(1.4, 2.4, 0.3), Vector3(0, 1.2, 15.7), Color(0.35, 0.2, 0.1), "Enter apartment", func(): go("apartment", Vector3(0, 0.05, 1.5), 0.0))
+	_train()
+
+	desk_lamp.position = Vector3(0.6, 1.0, -2.6)
+	desk_lamp.omni_range = 3.2
+	desk_lamp.light_energy = 1.1
+	desk_lamp.light_color = Color(1.0, 0.75, 0.42)
+	desk_lamp.shadow_enabled = true
+	desk_lamp.set_meta("cast_shadow", true)
+	desk_lamp.visible = false
+	var bulb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.07
+	sphere.height = 0.14
+	sphere.material = Materials.emissive(Color(1, 0.9, 0.7), Color(1.0, 0.78, 0.45), 2.2)
+	bulb.mesh = sphere
+	desk_lamp.add_child(bulb)
+	add_child(desk_lamp)
+
+	ambience.stream = Sound.make_ambience(3.0, 0.05)
+	rumble.stream = Sound.make_rumble(1.5, 0.22)
+	beep.stream = Sound.make_chime(0.14, 780.0, 0.16)
+	for audio in [ambience, rumble, beep]:
+		add_child(audio)
+	ambience.play()
+	_load()
+
+func _zone(id: String) -> Node3D:
+	var node := Node3D.new()
+	node.position = ZONES[id]
+	node.visible = false
+	add_child(node)
+	zones[id] = node
+	return node
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, body: StaticBody3D = null) -> StaticBody3D:
+	return _box_mat(parent, size, pos, Materials.flat(color), body)
+
+func _box_mat(parent: Node3D, size: Vector3, pos: Vector3, material: Material, body: StaticBody3D = null) -> StaticBody3D:
+	var local := pos
+	if body == null:
+		body = StaticBody3D.new()
+		body.position = pos
+		local = Vector3.ZERO
+		parent.add_child(body)
+	var shape_mesh := BoxMesh.new()
+	shape_mesh.size = size
+	shape_mesh.material = material
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = shape_mesh
+	mesh.position = local
+	body.add_child(mesh)
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position = local
+	body.add_child(collision)
+	return body
+
+func _visual_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	b.material = mat
+	m.mesh = b
+	m.position = pos
+	parent.add_child(m)
+
+func _action(parent: Node3D, size: Vector3, pos: Vector3, color: Color, text: String, fn: Callable) -> StaticBody3D:
+	var body := Action.new()
+	body.prompt = text
+	body.action = fn
+	body.position = pos
+	parent.add_child(body)
+	return _box(parent, size, Vector3.ZERO, color, body)
+
+func _sign(parent: Node3D, text: String, pos: Vector3, scale_m := 0.01) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.position = pos
+	label.font_size = 56
+	label.pixel_size = scale_m
+	label.outline_size = 12
+	label.modulate = Color(0.92, 0.96, 1.0)
+	parent.add_child(label)
+
+func _add_npc(parent: Node3D, pos: Vector3, shirt_color: Color, npc_name: String) -> void:
+	var person := _action(parent, Vector3(0.55, 1.7, 0.4), pos + Vector3(0, 0.85, 0), shirt_color, "Talk to " + npc_name, talk.bind(npc_name))
+	person.get_child(0).hide()
+	var pants := Materials.flat(Color(0.14, 0.16, 0.22), 0.85)
+	var jacket := Materials.flat(shirt_color, 0.7)
+	var skin := Materials.flat(Color(0.76, 0.58, 0.45), 0.65)
+	_visual_box(person, Vector3(0.18, 0.72, 0.18), Vector3(-0.11, -0.49, 0), pants)
+	_visual_box(person, Vector3(0.18, 0.72, 0.18), Vector3(0.11, -0.49, 0), pants)
+	_visual_box(person, Vector3(0.42, 0.58, 0.24), Vector3(0, 0.14, 0), jacket)
+	_visual_box(person, Vector3(0.13, 0.52, 0.14), Vector3(-0.29, 0.12, 0), jacket)
+	_visual_box(person, Vector3(0.13, 0.52, 0.14), Vector3(0.29, 0.12, 0), jacket)
+	_visual_box(person, Vector3(0.26, 0.28, 0.26), Vector3(0, 0.60, 0), skin)
+
+func _city(id: String, npc: String, color: Color) -> void:
+	var city := _zone(id)
+	# Asphalt road + sidewalks + lane markings
+	_box_mat(city, Vector3(14, 0.2, 32), Vector3(0, -0.1, 0), Materials.asphalt())
+	for side in [-1, 1]:
+		_box_mat(city, Vector3(5.2, 0.28, 32), Vector3(side * 9.5, -0.06, 0), Materials.sidewalk())
+	var yellow_line := Materials.flat(Color(0.88, 0.72, 0.18), 0.6)
+	for dz in range(-14, 16, 4):
+		_visual_box(city, Vector3(0.16, 0.01, 2.0), Vector3(0, 0.01, float(dz)), yellow_line)
+	var white_line := Materials.flat(Color(0.85, 0.85, 0.85), 0.7)
+	for cx in range(-4, 5, 2):
+		_visual_box(city, Vector3(0.8, 0.01, 2.2), Vector3(float(cx), 0.01, -9.5), white_line)
+
+	for side in [-1, 1]:
+		for i in 4:
+			var height: float = 5.5 + ((i * 3 + side + 1) % 4) * 1.8
+			_box(city, Vector3(4, height, 7.8), Vector3(side * 12, height / 2, -12 + i * 8), color.darkened(i * 0.12)).get_child(0).hide()
+			var model: String = "building_" + "ABCD"[(i + CITIES.find(id)) % 4]
+			Art.place(city, model, Vector3(side * 12, 0, -12 + i * 8), Vector3(7.8, height, 4), -side * PI / 2)
+	for end in [-16, 16]:
+		_box_mat(city, Vector3(24, 4.2, 0.4), Vector3(0, 2.1, end), Materials.wall_plaster(color.darkened(0.45)))
+
+	var bulb_mat := Materials.emissive(Color(1.0, 0.95, 0.8), Color(1.0, 0.84, 0.55), 2.5)
+	for side in [-1, 1]:
+		for z in [-7, 7]:
+			Art.place(city, "streetlight", Vector3(side * 7.2, 0.08, z), Vector3(0.5, 3.6, 1.0), -side * PI / 2)
+			_visual_box(city, Vector3(0.22, 0.1, 0.22), Vector3(side * 6.9, 3.45, z), bulb_mat)
+			var sl := OmniLight3D.new()
+			sl.position = Vector3(side * 6.6, 3.3, z)
+			sl.omni_range = 9.0
+			sl.light_energy = 0.0
+			sl.light_color = Color(1.0, 0.82, 0.55)
+			city.add_child(sl)
+			street_lights.append(sl)
+		var car_z: float = 9.0 if side > 0 else -5.0
+		_box(city, Vector3(1.8, 1.4, 3.6), Vector3(side * 5.2, 0.7, car_z), color).get_child(0).hide()
+		Art.place(city, "car_taxi" if side > 0 else "car_sedan", Vector3(side * 5.2, 0, car_z), Vector3(1.8, 1.4, 3.6))
+		Art.place(city, "bench", Vector3(side * 8.0, 0.08, -12.5), Vector3(1.6, 0.8, 0.6))
+		Art.place(city, "bush", Vector3(side * 8.8, 0.08, -14.5), Vector3(1.2, 1.0, 1.2))
+
+	_box_mat(city, Vector3(10, 0.2, 4), Vector3(0, 3.8, -13), Materials.metal(Color(0.26, 0.28, 0.32)))
+	_visual_box(city, Vector3(6.8, 0.85, 0.14), Vector3(0, 3.2, -11.05), Materials.metal(Color(0.08, 0.10, 0.14)))
+	_sign(city, NAMES[id] + " Station", Vector3(0, 3.2, -10.95), 0.009)
+	var x := -3.0
+	for to in CITIES:
+		if to != id:
+			_action(city, Vector3(0.8, 1.4, 0.5), Vector3(x, 0.7, -13), Color(0.9, 0.7, 0.1), "Buy ticket to %s ($20)" % NAMES[to], buy.bind(to))
+			_sign(city, NAMES[to], Vector3(x, 1.7 + 0.35 * (CITIES.find(to) % 2), -12.6), 0.0045)
+			x -= 1.5
+	_action(city, Vector3(1.4, 2.2, 0.3), Vector3(3, 1.1, -15.6), Color(0.1, 0.35, 0.6), "Board train", board)
+	_sign(city, npc, Vector3(6, 2.35, 2), 0.007)
+	_add_npc(city, Vector3(6, 0.08, 2), color.lightened(0.25), npc)
+
+func _train() -> void:
+	var car := _zone("train")
+	var metal := Materials.metal(Color(0.46, 0.48, 0.52))
+	_box_mat(car, Vector3(3.4, 0.2, 14), Vector3(0, -0.1, 0), Materials.flat(Color(0.16, 0.17, 0.20), 0.8))
+	_box_mat(car, Vector3(3.4, 0.2, 14), Vector3(0, 3.1, 0), metal)
+	for side in [-1.7, 1.7]:
+		_box_mat(car, Vector3(0.2, 1.0, 14), Vector3(side, 0.5, 0), metal)
+		_box_mat(car, Vector3(0.2, 0.8, 14), Vector3(side, 2.6, 0), metal)
+		for z in [-7.0, -3.5, 0.0, 3.5, 7.0]:
+			_box_mat(car, Vector3(0.2, 1.2, 0.3), Vector3(side, 1.6, z), metal)
+		for z in [-4, -1, 2]:
+			_box(car, Vector3(0.9, 0.5, 0.6), Vector3(side * 0.65, 0.25, z), Color(0.15, 0.25, 0.45)).get_child(0).hide()
+			Art.place(car, "armchair", Vector3(side * 0.95, 0, z), Vector3(0.8, 0.9, 0.7))
+	for end in [-7.0, 7.0]:
+		_box_mat(car, Vector3(3.4, 3, 0.2), Vector3(0, 1.5, end), metal)
+	var light := OmniLight3D.new()
+	light.position = Vector3(0, 2.7, 0)
+	light.omni_range = 11.0
+	light.light_energy = 1.2
+	light.light_color = Color(1.0, 0.92, 0.8)
+	light.shadow_enabled = true
+	light.set_meta("cast_shadow", true)
+	car.add_child(light)
+	_box_mat(car, Vector3(0.8, 0.05, 0.5), Vector3(-1.1, 0.75, 0.8), Materials.wood_floor())
+	_action(car, Vector3(0.5, 0.35, 0.05), Vector3(-1.1, 0.96, 0.7), Color(0.05, 0.3, 0.35), "Open laptop", func(): computer.interact(player))
+	_visual_box(car, Vector3(0.46, 0.31, 0.01), Vector3(-1.1, 0.96, 0.73), Materials.emissive(Color(0.05, 0.25, 0.3), Color(0.15, 0.7, 0.8), 1.2))
+	_action(car, Vector3(0.9, 0.08, 0.6), Vector3(1.1, 0.55, 2), Color(0.3, 0.45, 0.7), "Rest until arrival", rest).get_child(0).hide()
+	_action(car, Vector3(1.2, 2.2, 0.2), Vector3(0, 1.1, -6.85), Color(0.1, 0.35, 0.6), "Step off", step_off)
+	_box_mat(car, Vector3(60, 0.2, 60), Vector3(0, -1.2, 0), Materials.flat(Color(0.18, 0.30, 0.15), 0.95))
+	var bark := Materials.flat(Color(0.28, 0.19, 0.12), 0.9)
+	var leaves := Materials.flat(Color(0.12, 0.36, 0.14), 0.85)
+	for i in 12:
+		var tree := Node3D.new()
+		tree.position = Vector3(-6.5 if i % 2 else 6.5, -1.1, i * 3.0 - 16.0)
+		_visual_box(tree, Vector3(0.45, 2.2, 0.45), Vector3(0, 1.1, 0), bark)
+		_visual_box(tree, Vector3(1.8, 1.6, 1.8), Vector3(0, 2.7, 0), leaves)
+		_visual_box(tree, Vector3(1.2, 1.1, 1.2), Vector3(0, 3.8, 0), leaves)
+		car.add_child(tree)
+		scenery.append(tree)
+
+func say(text: String) -> void:
+	message = text
+	beep.play()
+	player._prompt = "?"
+
+func go(to: String, at: Vector3, yaw: float) -> void:
+	zone = to
+	for id in zones:
+		zones[id].visible = id == to
+	sun.visible = to != "apartment"
+	player.position = ZONES[to] + at
+	player.velocity = Vector3.ZERO
+	player.rotation.y = yaw
+	player.camera.rotation.x = 0.0
+	message = ""
+	save()
+
+func buy(to: String) -> void:
+	if ticket == to:
+		say("You already have that ticket.")
+		return
+	var price := 0 if "pass" in owned else 20
+	if jobs.money < price and to != "northbridge":
+		say("Not enough money.")
+		return
+	jobs.money -= mini(price, jobs.money)
+	jobs._save()
+	ticket = to
+	save()
+	say("Ticket bought. Use the blue door to board.")
+
+func board() -> void:
+	if ticket == "" or ticket == zone:
+		say("Buy a ticket first.")
+		return
+	dest = ticket
+	ticket = ""
+	left = 20.0 if "first" in owned else 40.0
+	go("train", Vector3(0, 0.05, 4), 0.0)
+
+func buy_item(id: String) -> void:
+	if id in owned:
+		say("You already own that.")
+	elif jobs.money < ITEMS[id][1]:
+		say("Not enough money.")
+	else:
+		jobs.money -= ITEMS[id][1]
+		jobs._save()
+		owned.append(id)
+		desk_lamp.visible = "lamp" in owned
+		save()
+		say("Purchased: " + ITEMS[id][0])
+
+func rest() -> void:
+	left = 0.0
+	say("You doze off and wake at the platform.")
+
+func step_off() -> void:
+	if left > 0.0:
+		say("The train is still moving.")
+		return
+	minutes += 90
+	go(dest, ARRIVE, PI)
+
+func sleep() -> void:
+	minutes = (floorf(minutes / 1440.0) + 1) * 1440 + 480
+	save()
+	say("You slept until 08:00.")
+
+func talk(npc: String) -> void:
+	var others := {"Dr. Sen": "Once Maya's work is done, check your mail for mine.", "Mr. Kade": "Ironvale Capital pays well for careful audits.", "Rook": "Blackmoor hears things. Read the news."}
+	if others.has(npc):
+		say(npc + ": " + others[npc])
+		return
+	var lines := ["Read my mail about the portal, please.", "Good first report. I have a bigger question.", "Can you check that access log?", "Thank you for the help."]
+	say("Maya: " + lines[clampi(jobs.done, 0, 3)])
+
+func _update_atmosphere() -> void:
+	var day_frac := fmod(minutes, 1440.0) / 1440.0
+	var hour := (int(minutes) % 1440) / 60
+	var night := hour < 6 or hour >= 19
+	var golden := (hour >= 6 and hour < 8) or (hour >= 17 and hour < 19)
+	if night:
+		sky_mat.sky_top_color = Color(0.02, 0.03, 0.07)
+		sky_mat.sky_horizon_color = Color(0.06, 0.09, 0.16)
+		env.fog_light_color = Color(0.05, 0.07, 0.12)
+		sun.light_color = Color(0.55, 0.68, 0.95)
+		sun.light_energy = 0.22
+		sun.rotation_degrees = Vector3(-35, 40, 0)
+	elif golden:
+		sky_mat.sky_top_color = Color(0.20, 0.34, 0.62)
+		sky_mat.sky_horizon_color = Color(0.92, 0.56, 0.34)
+		env.fog_light_color = Color(0.84, 0.58, 0.40)
+		sun.light_color = Color(1.0, 0.72, 0.45)
+		sun.light_energy = 0.95
+		sun.rotation_degrees = Vector3(-18 if hour >= 17 else -22, 35, 0)
+	else:
+		sky_mat.sky_top_color = Color(0.14, 0.38, 0.74)
+		sky_mat.sky_horizon_color = Color(0.62, 0.76, 0.90)
+		env.fog_light_color = Color(0.62, 0.74, 0.86)
+		sun.light_color = Color(1.0, 0.96, 0.88)
+		sun.light_energy = 1.15
+		sun.rotation_degrees = Vector3(lerpf(-35.0, -70.0, sin(day_frac * PI)), 30, 0)
+	var street_energy := 1.4 if (hour < 6 or hour >= 18) else 0.0
+	for sl in street_lights:
+		sl.light_energy = street_energy
+
+func _process(delta: float) -> void:
+	minutes += delta
+	jobs.day = int(minutes) / 1440 + 1
+	if zone == "train" and left > 0.0:
+		left = maxf(left - delta, 0.0)
+		for tree in scenery:
+			tree.position.z = wrapf(tree.position.z + 14.0 * delta, -16.0, 18.0)
+	if rumble.playing != (zone == "train" and left > 0.0):
+		rumble.playing = not rumble.playing
+	timer += delta
+	if timer > 15.0:
+		timer = 0.0
+		save()
+	_update_atmosphere()
+	var now := int(minutes)
+	var hour := (now % 1440) / 60
+	var journey := ""
+	if zone == "train":
+		journey = " | arriving in %ds" % ceili(left) if left > 0.0 else " | arrived: use the door"
+	hud.text = "Day %d  %02d:%02d  |  %s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], journey, ("\n" + message) if message else ""]
+	if show_fps:
+		hud.text += "  |  FPS %d" % Engine.get_frames_per_second()
+
+func save() -> void:
+	var p: Vector3 = player.position - ZONES[zone]
+	var file := FileAccess.open(SAVE, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"zone": zone, "pos": [p.x, p.y, p.z], "yaw": player.rotation.y, "minutes": minutes, "ticket": ticket, "dest": dest, "left": left, "owned": owned}))
+
+func _load() -> void:
+	if not FileAccess.file_exists(SAVE):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if data is Dictionary and ZONES.has(data.get("zone")):
+		minutes = data.minutes
+		ticket = data.ticket
+		dest = data.dest
+		left = data.left
+		owned = data.get("owned", [])
+		desk_lamp.visible = "lamp" in owned
+		go(data.zone, Vector3(data.pos[0], data.pos[1], data.pos[2]), data.yaw)
+
+func _exit_tree() -> void:
+	save()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
+		show_fps = not show_fps

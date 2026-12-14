@@ -1,0 +1,225 @@
+extends CharacterBody3D
+
+signal prompt_changed(text: String)
+
+const Settings := preload("res://scripts/settings.gd")
+const Sound := preload("res://scripts/sound.gd")
+const UITheme := preload("res://scripts/ui_theme.gd")
+
+const WALK := 3.2
+const RUN := 5.4
+
+var camera := Camera3D.new()
+var ray := RayCast3D.new()
+var busy := false
+var paused := false
+var _prompt := ""
+var _bob := 0.0
+var _step_timer := 0.0
+var _step_audio := AudioStreamPlayer.new()
+var _base_fov := 78.0
+var _sensitivity := 0.0022
+var _pause_layer := CanvasLayer.new()
+var _qual_btn: Button
+var _mute_btn: Button
+var _sens_label: Label
+var _fov_label: Label
+
+func _ready() -> void:
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.3
+	capsule.height = 1.7
+	collision.shape = capsule
+	collision.position.y = 0.85
+	add_child(collision)
+	camera.position.y = 1.55
+	add_child(camera)
+	ray.target_position = Vector3(0, 0, -2.3)
+	ray.add_exception(self)
+	camera.add_child(ray)
+	camera.make_current()
+	_step_audio.stream = Sound.make_step()
+	add_child(_step_audio)
+	_reload_settings()
+	_build_pause_menu()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _reload_settings() -> void:
+	var s := Settings.load_data()
+	_base_fov = float(s.get("fov", 78.0))
+	_sensitivity = float(s.get("sensitivity", 0.0022))
+	camera.fov = _base_fov
+
+func _build_pause_menu() -> void:
+	_pause_layer.layer = 5
+	_pause_layer.visible = false
+	add_child(_pause_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.65)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.theme = UITheme.build_theme()
+	_pause_layer.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	box.add_child(title)
+
+	_add_btn(box, "Resume", func(): _set_paused(false))
+	_qual_btn = _add_btn(box, "", _cycle_quality)
+	_mute_btn = _add_btn(box, "", _toggle_mute)
+
+	var sens_row := HBoxContainer.new()
+	box.add_child(sens_row)
+	_sens_label = Label.new()
+	_sens_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sens_row.add_child(_sens_label)
+	var s_dn := _add_btn(sens_row, "-", func(): _adjust_sens(-0.0004))
+	s_dn.custom_minimum_size = Vector2(36, 32)
+	var s_up := _add_btn(sens_row, "+", func(): _adjust_sens(0.0004))
+	s_up.custom_minimum_size = Vector2(36, 32)
+
+	var fov_row := HBoxContainer.new()
+	box.add_child(fov_row)
+	_fov_label = Label.new()
+	_fov_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fov_row.add_child(_fov_label)
+	var f_dn := _add_btn(fov_row, "-", func(): _adjust_fov(-4.0))
+	f_dn.custom_minimum_size = Vector2(36, 32)
+	var f_up := _add_btn(fov_row, "+", func(): _adjust_fov(4.0))
+	f_up.custom_minimum_size = Vector2(36, 32)
+
+	_add_btn(box, "Toggle Fullscreen", _toggle_fullscreen)
+	_add_btn(box, "Main Menu", func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_refresh_pause_labels()
+
+func _add_btn(parent: Node, text: String, fn: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(260, 36)
+	b.pressed.connect(fn)
+	parent.add_child(b)
+	return b
+
+func _refresh_pause_labels() -> void:
+	var s := Settings.load_data()
+	var names := ["Low (iGPU)", "Medium (< GTX 1650)", "High"]
+	_qual_btn.text = "Graphics: " + names[clampi(int(s.quality), 0, 2)]
+	_mute_btn.text = "Sound: " + ("Off" if s.mute else "On")
+	_sens_label.text = "Mouse Sens: %.1fx" % (_sensitivity / 0.0022)
+	_fov_label.text = "FOV: %d°" % int(_base_fov)
+
+func _cycle_quality() -> void:
+	var s := Settings.load_data()
+	s.quality = (int(s.quality) + 1) % 3
+	Settings.save_data(s)
+	Settings.apply(get_tree(), s)
+	_refresh_pause_labels()
+
+func _toggle_mute() -> void:
+	var s := Settings.load_data()
+	s.mute = not bool(s.mute)
+	Settings.save_data(s)
+	Settings.apply(get_tree(), s)
+	_refresh_pause_labels()
+
+func _adjust_sens(delta: float) -> void:
+	var s := Settings.load_data()
+	s.sensitivity = clampf(float(s.sensitivity) + delta, 0.0008, 0.005)
+	Settings.save_data(s)
+	_reload_settings()
+	_refresh_pause_labels()
+
+func _adjust_fov(delta: float) -> void:
+	var s := Settings.load_data()
+	s.fov = clampf(float(s.fov) + delta, 66.0, 96.0)
+	Settings.save_data(s)
+	_reload_settings()
+	_refresh_pause_labels()
+
+func _toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _set_paused(state: bool) -> void:
+	paused = state
+	_pause_layer.visible = state
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if state else Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	if busy:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_ESCAPE:
+				_set_paused(not paused)
+				return
+			KEY_F10:
+				get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+				return
+			KEY_E:
+				if not paused:
+					var target: Object = _target()
+					if target:
+						target.interact(self)
+	if paused:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * _sensitivity)
+		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * _sensitivity, -1.4, 1.4)
+	elif event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _target() -> Object:
+	if ray.is_colliding():
+		var hit: Object = ray.get_collider()
+		if hit.has_method("interact"):
+			return hit
+	return null
+
+func _physics_process(delta: float) -> void:
+	var move := Vector2.ZERO
+	var sprinting := false
+	if not busy and not paused:
+		move.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
+		move.y = float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
+		sprinting = Input.is_physical_key_pressed(KEY_SHIFT) and move.length() > 0.1
+	var speed := RUN if sprinting else WALK
+	var direction := global_transform.basis * Vector3(move.x, 0, move.y).normalized()
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
+	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
+	move_and_slide()
+
+	# Smooth GTA-style camera head-bob & sprint FOV kick
+	var moving := is_on_floor() and Vector2(velocity.x, velocity.z).length() > 0.4
+	if moving:
+		_bob += delta * (11.5 if sprinting else 7.5)
+		camera.position.y = lerpf(camera.position.y, 1.55 + sin(_bob) * (0.032 if sprinting else 0.018), delta * 12.0)
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			_step_timer = 0.32 if sprinting else 0.48
+			_step_audio.pitch_scale = randf_range(0.92, 1.08)
+			_step_audio.play()
+	else:
+		camera.position.y = lerpf(camera.position.y, 1.55, delta * 10.0)
+		_step_timer = 0.05
+	var target_fov := _base_fov + (6.0 if sprinting else 0.0)
+	camera.fov = lerpf(camera.fov, target_fov, delta * 8.0)
+
+	var target: Object = _target()
+	var text := ""
+	if target and not busy and not paused:
+		text = "[E] " + target.prompt
+	if text != _prompt:
+		_prompt = text
+		prompt_changed.emit(text)

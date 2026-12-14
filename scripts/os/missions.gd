@@ -1,0 +1,122 @@
+extends RefCounted
+## Contracts, client mail, money and reputation.
+
+const SAVE := "user://missions.json"
+const JOBS := [
+	{"subject": "Our orders portal", "pay": 150, "rep": 5, "needs": "",
+		"body": "Hi, I'm Maya Rao, owner of Northbridge Bakery. A customer says our portal on web01 leaks something. You have written permission to test web01. Which URL path exposes credentials?\n\nAnswer: report 1 /path/to/file",
+		"answer": "/backup/app.conf.bak", "thanks": "I found that file too. Removing it today. Payment sent."},
+	{"subject": "How bad could it get?", "pay": 300, "rep": 10, "needs": "FLAG{writable_sudo_script}",
+		"body": "If someone used that password, could they take over the whole server? Prove it, then tell me which script is the weak point. db01 is in scope too.\n\nAnswer: report 2 /path/to/script",
+		"answer": "/opt/backup.sh", "thanks": "A writable script run as root. Our admin went very quiet. Paid."},
+	{"subject": "Were we already hit?", "pay": 250, "rep": 10, "needs": "",
+		"body": "Please check the web server's access log (as deploy). Did someone guess their way in and take that file? Which IP?\n\nAnswer: report 3 <ip>",
+		"answer": "198.51.100.23", "thanks": "So it really was taken. I have a hard decision now. Read the next mail."},
+	{"subject": "Who pulled the table?", "pay": 300, "rep": 10, "needs": "",
+		"body": "Dr. Sen here. Maya asked me to check db01. Log in there and find which database account read the customers table.\n\nAnswer: report 4 <account>",
+		"answer": "svc_report", "thanks": "A reporting account reading everything. Good catch."},
+	{"subject": "Ironvale mail audit", "pay": 400, "rep": 15, "needs": "",
+		"body": "Kade, Ironvale Capital. You are authorised to audit mail01 (10.10.0.40). Login: audit / Audit-2026. Which config file under /etc/mail can anyone change?\n\nAnswer: report 5 /path",
+		"answer": "/etc/mail/relay.conf", "thanks": "World-writable mail relay. Fixed today."},
+	{"subject": "The lost USB stick", "pay": 350, "rep": 10, "needs": "",
+		"body": "Dr. Sen here. A disk image from a departing employee is in ~/cases/usb.img. Note its sha256sum, then use recover. Where did they plan to send the data?\n\nAnswer: report 6 <host>",
+		"answer": "drop.example.net", "thanks": "Recovered without touching the original. Proper work."},
+	{"subject": "Suspicious invoice", "pay": 400, "rep": 15, "needs": "",
+		"body": "Kade. ~/cases/invoice.pdf.sh arrived by mail. Do not run it. Try strings, sandbox and base64 -d. Which domain does it call?\n\nAnswer: report 7 <domain>",
+		"answer": "update.bad.example", "thanks": "Domain blocked across Ironvale."},
+	{"subject": "Look at your own machine", "pay": 300, "rep": 15, "needs": "",
+		"body": "Rook. Something of mine says you're not alone on your computer. Find the process, stop it, and remove what restarts it.\n\nAnswer: report 8 contained",
+		"answer": "contained", "thanks": "Clean. Blackmoor will remember."}]
+
+var money := 200
+var rep := 0
+var done := 0
+var choice := 0
+var day := 1
+const NEWS := ["Northbridge shops report a wave of phishing mail.", "Ironvale Capital announces a security review.", "Westhaven University opens a forensics lab.", "Blackmoor freight delayed by a systems outage."]
+
+func _init() -> void:
+	if FileAccess.file_exists(SAVE):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+		if data is Dictionary:
+			money = int(data.get("money", money))
+			rep = int(data.get("rep", rep))
+			done = int(data.get("done", done))
+			choice = int(data.get("choice", choice))
+
+func _save() -> void:
+	var file := FileAccess.open(SAVE, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"money": money, "rep": rep, "done": done, "choice": choice}))
+
+func hud() -> String:
+	var goal := "Type mail on the computer"
+	if done < JOBS.size():
+		goal = "Contract %d: %s" % [done + 1, JOBS[done].subject]
+	elif choice:
+		goal = "All contracts complete"
+	return "$%d | Reputation %d | %s" % [money, rep, goal]
+
+func inbox() -> Array:
+	var mail := []
+	for i in mini(done + 1, JOBS.size()):
+		mail.append([JOBS[i].subject, JOBS[i].body])
+		if i < done:
+			mail.append(["Re: " + JOBS[i].subject, JOBS[i].thanks])
+	if done >= 3:
+		mail.append(["Your advice?", "Customer data may be exposed. What do you recommend?\n\nreply 1 = tell the customers\nreply 2 = fix it quietly (I'd pay a $200 bonus)"])
+	if choice == 1:
+		mail.append(["Thank you", "We told everyone. It hurt, but people respect it. Two other shops asked for your name."])
+	elif choice == 2:
+		mail.append(["About last week", "A customer found out from someone else. People are asking who advised me."])
+	return mail
+
+func run(shell, cmd: String, a: Array) -> String:
+	if shell.host != "blacktrace":
+		return shell._err(cmd + ": only available on your own machine (type exit)")
+	var mail := inbox()
+	var out := ""
+	match cmd:
+		"news":
+			out = "Day %d: %s\n" % [day, NEWS[(day - 1) % NEWS.size()]]
+			if choice == 1:
+				out += "Northbridge Bakery praised for its honesty.\n"
+			elif choice == 2:
+				out += "Bakery faces questions over a quiet breach.\n"
+			return out
+		"status":
+			return hud() + "\n"
+		"mail":
+			if a:
+				var i := int(a[0]) - 1
+				if i < 0 or i >= mail.size():
+					return shell._err("mail: no such message")
+				return "Subject: %s\n\n%s\n" % [mail[i][0], mail[i][1]]
+			for i in mail.size():
+				out += "%d. %s\n" % [i + 1, mail[i][0]]
+			return out + "Read with: mail <number>\n"
+		"report":
+			if a.size() < 2:
+				return shell._err("usage: report <contract> <answer>")
+			if int(a[0]) != done + 1 or done >= JOBS.size():
+				return shell._err("report: that contract is closed or not available")
+			var job: Dictionary = JOBS[done]
+			if a[1] != job.answer:
+				return shell._err("Client: that doesn't match what our admin sees. Check again.")
+			if job.needs != "" and job.needs not in shell.net.solved:
+				return shell._err("Client: prove it first (submit the root flag).")
+			if done == 7 and (shell.procs.has(666) or not shell.fs.lookup("/tmp/.cache/run.sh", "root").is_empty()):
+				return shell._err("Client: it is still active.")
+			money += job.pay
+			rep += job.rep
+			done += 1
+			out = "Report accepted: +$%d, reputation +%d. Check mail.\n" % [job.pay, job.rep]
+		"reply":
+			if done < 3 or choice != 0 or not a or a[0] not in ["1", "2"]:
+				return shell._err("reply: nothing to answer, or use reply 1 / reply 2")
+			choice = int(a[0])
+			rep += 10 if choice == 1 else -15
+			money += 200 if choice == 2 else 0
+			out = "Reply sent. Check mail.\n"
+	_save()
+	return out
