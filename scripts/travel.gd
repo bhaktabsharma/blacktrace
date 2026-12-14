@@ -10,7 +10,7 @@ const SAVE := "user://world.json"
 const ZONES := {"apartment": Vector3.ZERO, "northbridge": Vector3(100, 0, 0), "train": Vector3(200, 0, 0), "westhaven": Vector3(300, 0, 0), "ironvale": Vector3(400, 0, 0), "blackmoor": Vector3(500, 0, 0)}
 const NAMES := {"apartment": "Your apartment", "northbridge": "Northbridge", "train": "On the train", "westhaven": "Westhaven", "ironvale": "Ironvale", "blackmoor": "Blackmoor"}
 const CITIES := ["northbridge", "westhaven", "ironvale", "blackmoor"]
-const ITEMS := {"pass": ["rail pass (free tickets)", 300], "first": ["first-class card (faster trains)", 150], "lamp": ["desk lamp for home", 60]}
+const ITEMS := {"pass": ["rail pass (free tickets)", 300], "first": ["first-class card (faster trains)", 150], "lamp": ["desk lamp for home", 60], "rig": ["dual-monitor workstation", 220], "server": ["home security lab rack", 450]}
 const ARRIVE := Vector3(0, 0.05, -9)
 
 var player: CharacterBody3D
@@ -317,6 +317,12 @@ func buy_item(id: String) -> void:
 		jobs._save()
 		owned.append(id)
 		desk_lamp.visible = "lamp" in owned
+		if id == "rig" or id == "server":
+			var tier := 2 if "server" in owned else (1 if "rig" in owned else 0)
+			player.profile.data.hardware_tier = maxi(int(player.profile.data.hardware_tier), tier)
+			player.profile.add_item(ITEMS[id][0])
+			if get_parent().has_method("refresh_hardware"):
+				get_parent().refresh_hardware(int(player.profile.data.hardware_tier))
 		save()
 		say("Purchased: " + ITEMS[id][0])
 

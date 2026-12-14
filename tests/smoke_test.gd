@@ -131,7 +131,22 @@ func _run() -> void:
 		t2.step_off()
 		await _settle(p2, city)
 	t2.buy_item("lamp")
-	_check(sh2.jobs.money == 640 and t2.desk_lamp.visible, "shop and free rail pass")
+	t2.buy_item("rig")
+	_check(sh2.jobs.money == 420 and t2.desk_lamp.visible, "shop and free rail pass")
+	_check(p2.profile.data.hardware_tier == 1 and world._hw_tier1.visible, "workstation hardware upgrade")
+	p2.toggle_camera_mode()
+	_check(p2.third_person and p2.visual.visible and p2.camera_3p.current, "3rd-person camera toggle")
+	p2.toggle_camera_mode()
+	_check(not p2.third_person and not p2.visual.visible and p2.camera.current, "1st-person camera restore")
+	p2.crouching = true
+	for i in 10:
+		await physics_frame
+	_check(p2.capsule.height < 1.3, "player crouch lowers capsule")
+	p2.crouching = false
+	p2.sit_at(Vector3(2.25, 0.05, 1.2), PI / 2)
+	_check(p2.sitting, "player can sit")
+	p2.sit_at(Vector3.ZERO, 0.0)
+	_check(not p2.sitting, "player can stand up")
 	for line in ["ssh deploy@web01", "Spring2026!", "ssh dbadmin@db01", "n0rth-bridge"]:
 		sh2.run(line)
 	_check("svc_report" in sh2.run("grep customers /var/log/db.log"), "contract 4 evidence")

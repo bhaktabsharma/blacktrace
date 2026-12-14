@@ -10,8 +10,8 @@ Status legend:
 
 | # | Milestone | Status | Notes |
 |---|---|---|---|
-| **1** | **Audit & Stabilize Repository** | **In Progress** | Fix CI export template path, audit all 19 scripts, establish docs & baseline. |
-| **2** | **Player Controller, Camera & Apartment** | **Partially implemented** | 1st-person, head-bob, pause menu, PBR apartment done; 3rd-person, crouch, customization, rentable tiers planned. |
+| **1** | **Audit & Stabilize Repository** | **Fully implemented** | CI tests & Windows `.exe` export verified; studio docs & baseline established. |
+| **2** | **Player Controller, Camera & Apartment** | **Fully implemented** | 1st/3rd-person toggle (`V`), crouch, jump, sit, articulated character rig, wardrobe customizer, inventory, workstation hardware tiers. |
 | **3** | **Polished Explorable 3D City District** | **Prototype** | 4 single-block cities exist; need multi-neighborhood Northbridge district, interiors, traffic, streaming. |
 | **4** | **Vehicles & Public Transport** | **Prototype** | Train journey + laptop exists; drivable cars, buses, metro, taxis, journey skip planned. |
 | **5** | **Complete Linux Desktop & Terminal** | **Partially implemented** | 40+ commands, VFS, SSH, forensics work; package manager, services, man pages, full desktop planned. |

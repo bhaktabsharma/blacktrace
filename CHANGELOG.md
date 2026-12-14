@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased] — Milestone 1: Audit & Stabilization
+## [Unreleased] — Milestone 2: Player Controller, Camera, Character & Apartment Hub
+- Added `scripts/player_profile.gd` for persistent appearance customization, inventory, and workstation hardware tiers (`user://profile.json`).
+- Added `scripts/character_visual.gd` lightweight articulated 3D character rig with procedural idle, walk, run, crouch, and sit animations.
+- Upgraded `scripts/player.gd` with 1st/3rd-person camera toggle (`V` + `SpringArm3D`), crouch (`C`/`Ctrl`), jump (`Space`), sitting, and Profile/Inventory (`I`) + Wardrobe overlays.
+- Upgraded `scripts/apartment.gd` and `scripts/travel.gd` with interactive Wardrobe, Storage Locker, Couch sitting, and purchasable Dual-Monitor (`rig`) + Home Security Lab (`server`) workstation upgrades.
+- Expanded `tests/smoke_test.gd` with tests for 3rd-person camera, crouch, sit/stand, and workstation hardware upgrades.
+
+## [1.0.2] — Milestone 1: Audit & Stabilization
 - Fixed `.github/workflows/build.yml` export template path for `barichello/godot-ci:4.4.1` so Windows `.exe` builds succeed in CI.
 - Audited all 18 scripts, 2 scenes, assets, and `tests/smoke_test.gd`.
 - Added studio documentation: `ARCHITECTURE.md`, `ROADMAP.md`, `DEVELOPMENT.md`, `PERFORMANCE.md`, and `CHANGELOG.md`.
