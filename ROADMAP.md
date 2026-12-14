@@ -14,8 +14,8 @@ Status legend:
 | **2** | **Player Controller, Camera & Apartment** | **Fully implemented** | 1st/3rd-person toggle (`V`), crouch, jump, sit, articulated character rig, wardrobe customizer, inventory, workstation hardware tiers. |
 | **3** | **Polished Explorable 3D City District** | **Partially implemented** | Northbridge expanded (Boulevard + East Cafe/Internet Cafe Ave + West Courtyard), traffic/pedestrian pool, weather; full 4-city streaming in Milestone 10–11. |
 | **4** | **Vehicles & Public Transport** | **Partially implemented** | Drivable car (`car.gd` with chase cam, fuel, enter/exit), Taxi fast travel, Intercity Bus + Train with journey skip; Metro & vehicle dealer spawning planned. |
-| **5** | **Complete Linux Desktop & Terminal** | **Partially implemented** | 40+ commands, VFS, SSH, forensics work; package manager, services, man pages, full desktop planned. |
-| **6** | **Windows Virtual Operating System** | **Planned** | Separate Windows desktop, CMD/PowerShell, Registry, Event Viewer, Task Manager, NTFS permissions. |
+| **5** | **Complete Linux Desktop & Terminal** | **Fully implemented** | Terminal, VFS, permissions, SSH, forensics, `apt`, `systemctl`, `man`, File Manager, Browser, NetMap & Process Monitor apps. |
+| **6** | **Windows Virtual Operating System** | **Fully implemented** | Separate Windows VM (`win_desktop.gd`, `win_shell.gd`, `win_vfs.gd`) with CMD/PowerShell, Explorer, Task Mgr, Event Viewer, Registry, NTFS ACLs. |
 | **7** | **Dynamic Virtual Network Simulation** | **Partially implemented** | Static 5-host lab works; procedural topology, routers, firewalls, DNS, persistent VM state planned. |
 | **8** | **Hacking + Open-World Mission Integration** | **Partially implemented** | 8 contracts + web lab work; multi-path investigations, world consequences, dynamic contracts planned. |
 | **9** | **NPCs, Economy, Phone & Internet** | **Planned** | Smartphone UI, fictional internet search/portals, banking, NPC schedules & relationships. |

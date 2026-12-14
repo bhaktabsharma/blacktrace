@@ -6,6 +6,7 @@ signal close_requested
 const Sound := preload("res://scripts/sound.gd")
 const Shell := preload("res://scripts/os/shell.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
+const WinDesktop := preload("res://scripts/os/windows/win_desktop.gd")
 
 var shell := Shell.new()
 var output := RichTextLabel.new()
@@ -18,6 +19,8 @@ var page := RichTextLabel.new()
 var files_app := HSplitContainer.new()
 var files := ItemList.new()
 var preview := TextEdit.new()
+var monitor_app := TextEdit.new()
+var win_app := WinDesktop.new()
 var here := "/home/trace"
 var recall := 0
 var click := AudioStreamPlayer.new()
@@ -46,14 +49,15 @@ func _ready() -> void:
 	brand.modulate = Color(0.32, 0.88, 0.96)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(brand)
-	for item in [["Terminal", func(): show_app(true)], ["Files", func(): show_app(false)], ["Browser", show_browser], ["Leave [Esc]", func(): close_requested.emit()]]:
+	for item in [["Terminal", func(): show_app(true)], ["Files", func(): show_app(false)], ["Browser", show_browser], ["NetMap", func(): _show_monitor("netmap")], ["Processes", func(): _show_monitor("ps")], ["Win11 VM", show_windows], ["Leave [Esc]", func(): close_requested.emit()]]:
 		var button := Button.new()
 		button.text = item[0]
 		button.pressed.connect(item[1])
 		bar.add_child(button)
-	for app in [terminal_app, files_app, browser_app]:
+	for app in [terminal_app, files_app, browser_app, monitor_app, win_app]:
 		app.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		layout.add_child(app)
+	monitor_app.editable = false
 	output.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	output.scroll_following = true
 	output.selection_enabled = true
@@ -81,7 +85,7 @@ func _ready() -> void:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "monospace"])
 	output.add_theme_font_override("normal_font", mono)
-	for control in [prompt, input, preview]:
+	for control in [prompt, input, preview, monitor_app]:
 		control.add_theme_font_override("font", mono)
 	address.text = "shop01/"
 	address.text_submitted.connect(browse)
@@ -93,9 +97,25 @@ func _ready() -> void:
 	browser_app.add_child(page)
 	show_app(true)
 
+func _hide_all() -> void:
+	for app in [terminal_app, files_app, browser_app, monitor_app, win_app]:
+		app.visible = false
+
+func _show_monitor(cmd: String) -> void:
+	_hide_all()
+	monitor_app.visible = true
+	if cmd == "netmap":
+		var m := shell.net.run(shell, "netmap", [])
+		monitor_app.text = "=== NETWORK TOPOLOGY ===\n" + (m if m else "No hosts discovered yet. Run: scan 10.10.0.0/24\n")
+	else:
+		monitor_app.text = "=== PROCESSES ===\n" + shell.run("ps") + "\n=== SERVICES ===\n" + shell.run("systemctl status")
+
+func show_windows() -> void:
+	_hide_all()
+	win_app.visible = true
+
 func show_browser() -> void:
-	terminal_app.visible = false
-	files_app.visible = false
+	_hide_all()
 	browser_app.visible = true
 	browse(address.text)
 
@@ -106,7 +126,7 @@ func browse(url: String) -> void:
 	page.add_text(body + shell.errors)
 
 func show_app(terminal: bool) -> void:
-	browser_app.visible = false
+	_hide_all()
 	terminal_app.visible = terminal
 	files_app.visible = not terminal
 	if terminal:

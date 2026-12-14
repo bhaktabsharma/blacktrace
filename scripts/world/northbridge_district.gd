@@ -5,14 +5,14 @@ extends RefCounted
 const Art := preload("res://scripts/art.gd")
 const CityBuilder := preload("res://scripts/world/city_builder.gd")
 const Materials := preload("res://scripts/materials.gd")
+const WaterMat := preload("res://scripts/world/water_mat.gd")
 
 static func build(city: Node3D, buy_coffee_fn: Callable, open_pc_fn: Callable, talk_fn: Callable, action_fn: Callable) -> void:
 	# East Cross-Street & Park Plaza (X = +12 to +34)
 	CityBuilder.box(city, Vector3(24, 0.2, 8.0), Vector3(23, -0.1, 2.0), Materials.asphalt())
 	CityBuilder.box(city, Vector3(24, 0.28, 8.0), Vector3(23, -0.06, -6.0), Materials.sidewalk())
 	CityBuilder.box(city, Vector3(24, 0.28, 8.0), Vector3(23, -0.06, 10.0), Materials.sidewalk())
-	# Boundary walls for East Avenue
-	CityBuilder.box(city, Vector3(0.4, 4.2, 26), Vector3(35.0, 2.1, 2.0), Materials.wall_plaster(Color(0.35, 0.32, 0.30)))
+	# Boundary walls for East Avenue (north & south; east opens to the riverfront pier)
 	CityBuilder.box(city, Vector3(24, 4.2, 0.4), Vector3(23.0, 2.1, -10.2), Materials.wall_plaster(Color(0.35, 0.32, 0.30)))
 	CityBuilder.box(city, Vector3(24, 4.2, 0.4), Vector3(23.0, 2.1, 14.2), Materials.wall_plaster(Color(0.35, 0.32, 0.30)))
 
@@ -49,6 +49,22 @@ static func build(city: Node3D, buy_coffee_fn: Callable, open_pc_fn: Callable, t
 	Art.place(city, "bench", Vector3(-18.0, 0.08, 6.5), Vector3(1.6, 0.8, 0.6), PI)
 	CityBuilder.add_tree(city, Vector3(-16.5, 0.08, -3.5))
 	CityBuilder.add_tree(city, Vector3(-22.5, 0.08, 6.5))
+
+	# Riverfront Pier & Shimmering Water Canal (X = 35..65)
+	CityBuilder.box(city, Vector3(0.5, 1.1, 26), Vector3(34.8, 0.55, 2.0), Materials.sidewalk())
+	var water_mesh := MeshInstance3D.new()
+	var wp := PlaneMesh.new()
+	wp.size = Vector2(36.0, 44.0)
+	wp.material = WaterMat.create()
+	water_mesh.mesh = wp
+	water_mesh.position = Vector3(53.0, -0.15, 2.0)
+	city.add_child(water_mesh)
+	# Distant hillside / skyline silhouette across the water
+	for h_i in 5:
+		var hx := 76.0 + (h_i % 2) * 8.0
+		var hz := -22.0 + h_i * 11.0
+		var hh := 10.0 + (h_i % 3) * 5.0
+		CityBuilder.visual_box(city, Vector3(12.0, hh, 14.0), Vector3(hx, hh * 0.4, hz), Materials.flat(Color(0.14, 0.20, 0.18), 0.95))
 
 	# Independent Researcher NPC in West Courtyard
 	CityBuilder.sign3d(city, "Alex Lin", Vector3(-19.0, 2.35, 3.0), 0.007)

@@ -199,6 +199,16 @@ func _run() -> void:
 	var pre_taxi: int = sh2.jobs.money
 	t_nb.taxi_to("ironvale")
 	_check(t_nb.zone == "ironvale" and sh2.jobs.money == pre_taxi - 25, "taxi fast travel")
+	_check("bash" in sh2.run("apt list"), "linux apt list")
+	_check("Setting up nmap" in sh2.run("sudo apt install nmap"), "linux apt install")
+	_check("sshd.service" in sh2.run("systemctl status"), "linux systemctl status")
+	var wsh = desk.win_app.shell
+	_check("win-trace\\trace" in wsh.run("whoami"), "windows vm whoami")
+	_check("Desktop" in wsh.run("dir"), "windows vm dir")
+	_check("Access is denied" in wsh.run("type C:\\inetpub\\wwwroot\\web.config"), "windows ntfs acl enforced")
+	_check("Workstation" in wsh.run("reg query HKLM\\SOFTWARE\\Blacktrace"), "windows registry query")
+	_check("4624" in wsh.run("wevtutil qe Security"), "windows event viewer")
+	_check("WinRM" in wsh.run("powershell Get-Service"), "windows powershell cmdlet")
 	_check("shop01" in sh2.run("scan 10.10.0.0/24"), "shop discovered")
 	_check("syntax error" in sh2.run("curl \"shop01/login?user=a'&pass=b\""), "sql error hint")
 	_check("401" in sh2.run("curl 'shop01/login?user=admin&pass=x'"), "normal login fails")

@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -10,7 +10,9 @@ const MAN := {
 	"chmod": "chmod 640 file | chmod u+x file", "chown": "sudo chown user[:group] file",
 	"sudo": "sudo command  (run as root)", "sh": "sh script", "kill": "kill pid...", "export": "export NAME=value",
 	"ip": "ip a", "ping": "ping host", "scan": "scan host | scan 10.10.0.0/24", "enum": "enum host port",
-	"curl": "curl host/path", "ssh": "ssh user@host", "submit": "submit 'FLAG{...}'"}
+	"curl": "curl host/path", "ssh": "ssh user@host", "submit": "submit 'FLAG{...}'",
+	"apt": "apt update | apt list | sudo apt install <pkg>",
+	"systemctl": "systemctl status [svc] | sudo systemctl start|stop <svc>"}
 const Missions := preload("res://scripts/os/missions.gd")
 const Network := preload("res://scripts/os/network.gd")
 
@@ -25,6 +27,8 @@ var cwd := "/home/trace"
 var env := {"HOME": "/home/trace", "USER": "trace"}
 var history: Array[String] = []
 var procs := {1: ["root", "init"], 412: ["root", "sshd"], 903: ["trace", "bash"]}
+var packages := ["bash", "openssh-client", "curl", "grep"]
+var services := {"sshd": "active", "networkd": "active", "firewalld": "inactive"}
 var errors := ""
 var depth := 0
 
@@ -420,9 +424,59 @@ func _exec(args: Array, input: String) -> String:
 			return "Connection closed.\n"
 		"sh":
 			return _run_file(a[0], 4) if a else _err("usage: sh file")
+		"apt":
+			return _apt(a)
+		"systemctl":
+			return _systemctl(a)
 		_:
 			return _err(cmd + ": command not found")
 	return out
+
+func _apt(a: Array) -> String:
+	const AVAIL := ["nmap", "hydra", "tcpdump", "sqlite3", "jq", "whois"]
+	if a.is_empty():
+		return _err("usage: apt update | apt list | sudo apt install <pkg>")
+	match a[0]:
+		"update":
+			return "Hit:1 https://repo.blacktrace.lab/stable InRelease\nAll packages are up to date.\n"
+		"list":
+			var out := ""
+			for p in packages + AVAIL:
+				out += "%-16s %s\n" % [p, "[installed]" if p in packages else "[available]"]
+			return out
+		"install":
+			if user != "root":
+				return _err("E: Could not open lock file - Permission denied (try sudo)")
+			if a.size() < 2:
+				return _err("usage: sudo apt install <pkg>")
+			var pkg: String = a[1]
+			if pkg in packages:
+				return "%s is already the newest version.\n" % pkg
+			if pkg not in AVAIL:
+				return _err("E: Unable to locate package " + pkg)
+			packages.append(pkg)
+			return "Unpacking %s ...\nSetting up %s ...\n" % [pkg, pkg]
+	return _err("apt: unknown subcommand")
+
+func _systemctl(a: Array) -> String:
+	if a.is_empty() or a[0] == "status":
+		var svc: String = a[1] if a.size() > 1 else ""
+		if svc != "":
+			if not services.has(svc):
+				return _err("Unit %s.service could not be found." % svc)
+			return "%s.service - %s\n" % [svc, services[svc]]
+		var out := ""
+		for s in services:
+			out += "%-12s %s\n" % [s + ".service", services[s]]
+		return out
+	if a[0] in ["start", "stop", "restart"]:
+		if user != "root":
+			return _err("Interactive authentication required (try sudo).")
+		if a.size() < 2 or not services.has(a[1]):
+			return _err("systemctl: specify a valid service")
+		services[a[1]] = "inactive" if a[0] == "stop" else "active"
+		return "%s.service: %s\n" % [a[1], services[a[1]]]
+	return _err("usage: systemctl status|start|stop|restart [service]")
 
 func _run_file(path: String, need: int) -> String:
 	var n := fs.lookup(_abs(path), user)

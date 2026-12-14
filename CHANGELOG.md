@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased] — Milestone 4: Drivable Cars, Taxi & Intercity Bus
+## [Unreleased] — Milestones 5 & 6: Linux Desktop + Windows Virtual OS + Visual Polish
+- **Milestone 5 (Linux OS):** Added `apt` (`update`, `list`, `install`) and `systemctl` (`status`, `start`, `stop`, `restart`) to `scripts/os/shell.gd`, plus `NetMap` and `Processes` GUI apps to `scripts/os/desktop.gd`.
+- **Milestone 6 (Windows VM):** Added `scripts/os/windows/win_vfs.gd`, `win_shell.gd`, and `win_desktop.gd` with separate Windows VFS, NTFS-style ACLs, Registry, Event Log, CMD/PowerShell (`dir`, `type`, `whoami`, `ipconfig`, `netstat`, `tasklist`, `sc`, `reg`, `wevtutil`, `icacls`, `powershell`), File Explorer, Task Manager, Event Viewer, and Registry Viewer.
+- **Visual Polish:** Added procedural normal maps + specular highlights to `scripts/materials.gd`, animated specular/Fresnel water shader (`scripts/world/water_mat.gd`), and Northbridge Riverfront Pier + distant hillside silhouettes.
+- Added Linux `apt`/`systemctl` and Windows VM assertions to `tests/smoke_test.gd`.
+
+## [Milestone 4] — Drivable Cars, Taxi & Intercity Bus
 - Added `scripts/vehicles/car.gd`: drivable car (`W/A/S/D`, `Space` handbrake, `E/F` exit) with chase `SpringArm3D` camera, fuel, and collision damage.
 - Added `scripts/vehicles/transport_ui.gd`: destination selector overlay for Taxi (`$25` instant travel) and Intercity Bus (`$12`).
 - Added drivable car in Northbridge, Taxi stands and Bus stops in all 4 cities, and purchasable `personal sedan` in Ironvale Tech Shop.
