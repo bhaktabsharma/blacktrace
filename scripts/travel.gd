@@ -5,6 +5,7 @@ const Action := preload("res://scripts/action.gd")
 const Art := preload("res://scripts/art.gd")
 const Car := preload("res://scripts/vehicles/car.gd")
 const CityBuilder := preload("res://scripts/world/city_builder.gd")
+const CityLandmarks := preload("res://scripts/world/city_landmarks.gd")
 const Materials := preload("res://scripts/materials.gd")
 const NorthbridgeDistrict := preload("res://scripts/world/northbridge_district.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -209,6 +210,8 @@ func _city(id: String, npc: String, color: Color) -> void:
 			Art.place(city, model, Vector3(side * 12, 0, -12 + i * 8), Vector3(7.8, height, 4), -side * PI / 2)
 	if id == "northbridge":
 		NorthbridgeDistrict.build(city, buy_coffee, func(): computer.interact(player), talk, _action)
+	else:
+		CityLandmarks.build(id, city, func(): computer.interact(player), _action)
 	city_actors[id] = {
 		"cars": CityBuilder.spawn_traffic(city, -13.0, 13.0),
 		"peds": CityBuilder.spawn_pedestrians(city, -13.0, 13.0),
@@ -304,7 +307,9 @@ func say(text: String) -> void:
 func go(to: String, at: Vector3, yaw: float) -> void:
 	zone = to
 	for id in zones:
-		zones[id].visible = id == to
+		var active: bool = id == to
+		zones[id].visible = active
+		zones[id].process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	sun.visible = to != "apartment"
 	player.position = ZONES[to] + at
 	player.velocity = Vector3.ZERO
@@ -487,7 +492,9 @@ func _process(delta: float) -> void:
 			break
 	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, ("\n" + message) if message else ""]
 	if show_fps:
-		hud.text += "  |  FPS %d" % Engine.get_frames_per_second()
+		var mem_mb: float = OS.get_static_memory_usage() / 1048576.0
+		var draws: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		hud.text += "  |  FPS %d | RAM %.0fMB | Draws %d" % [Engine.get_frames_per_second(), mem_mb, draws]
 
 func save() -> void:
 	var p: Vector3 = player.position - ZONES[zone]

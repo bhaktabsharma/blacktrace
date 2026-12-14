@@ -65,4 +65,7 @@ static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
 		if we.environment:
 			we.environment.glow_enabled = q >= Quality.MEDIUM
 			we.environment.fog_enabled = q >= Quality.MEDIUM
+	var draw_dist: float = [90.0, 135.0, 220.0][clampi(q, 0, 2)]
+	for cam in vp.find_children("*", "Camera3D", true, false):
+		cam.far = draw_dist
 	return data

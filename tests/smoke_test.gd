@@ -218,6 +218,8 @@ func _run() -> void:
 	_check(p2.phone.visible, "smartphone opens")
 	p2.phone.toggle(false)
 	_check(not p2.phone.visible, "smartphone closes")
+	_check(t_nb.zones["westhaven"].process_mode == Node.PROCESS_MODE_DISABLED, "inactive city process culled")
+	_check(p2.camera.far >= 90.0, "camera draw distance configured")
 	_check("shop01" in sh2.run("scan 10.10.0.0/24"), "shop discovered")
 	_check("syntax error" in sh2.run("curl \"shop01/login?user=a'&pass=b\""), "sql error hint")
 	_check("401" in sh2.run("curl 'shop01/login?user=admin&pass=x'"), "normal login fails")

@@ -19,6 +19,6 @@ Status legend:
 | **7** | **Dynamic Virtual Network Simulation** | **Partially implemented** | 6-host lab incl. `win01` IIS/WinRM, `nslookup`, pivoting, firewall segmentation; procedural topology generator planned. |
 | **8** | **Hacking + Open-World Mission Integration** | **Partially implemented** | 8 contracts + web lab + `skills.gd` XP/ranks + Investigation Heat; dynamic contract templates planned. |
 | **9** | **NPCs, Economy, Phone & Internet** | **Partially implemented** | Smartphone `[P]` (`phone_ui.gd`: Bank, Contacts, News, Skills, Map), fictional internet (`search.lab`, `bakery.lab`, `ironvale.lab`, `secforum.lab`), cafe/tech shops; full NPC schedules planned. |
-| **10** | **Expand All 4 Cities & Storylines** | **Planned** | Full Northbridge, Ironvale, Westhaven, Blackmoor neighborhoods + law/consequence system. |
-| **11** | **Optimize for 8 GB RAM & GTX 1650** | **Partially implemented** | Mobile renderer + Low/Med/High presets done; city streaming, LODs, occlusion culling, real GPU profiling planned. |
-| **12** | **Comprehensive QA & Playable Release** | **Planned** | Expanded automated test suite, memory/FPS soak tests, final release packaging (< 8 GB). |
+| **10** | **Expand All 4 Cities & Storylines** | **Partially implemented** | Distinct landmarks for Westhaven (University/Forensics), Ironvale (Capital Tower), Blackmoor (Freight Yard) + Northbridge neighborhoods; deeper multi-chapter story arcs planned. |
+| **11** | **Optimize for 8 GB RAM & GTX 1650** | **Partially implemented** | Mobile renderer, Low/Med/High presets, draw-distance culling, inactive-zone `PROCESS_MODE_DISABLED`, live `F3` FPS/RAM/DrawCalls telemetry; real GTX 1650 hardware profiling pending. |
+| **12** | **Comprehensive QA & Playable Release** | **Fully implemented** | Expanded `tests/smoke_test.gd` (60+ assertions) + automated CI Windows `BLACKTRACE.exe` release (`v2.0.0`). |

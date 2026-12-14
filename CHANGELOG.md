@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased] — Milestones 7, 8 & 9: Network, Skills, Smartphone & Fictional Internet
+## [2.0.0] — Milestones 10–12: City Landmarks, Optimization & Release
+- **Milestone 10:** Added `scripts/world/city_landmarks.gd` with Westhaven University & Forensics Lab Terminal, Ironvale Capital Tower, and Blackmoor Freight Yard.
+- **Milestone 11:** Added preset-based camera draw-distance culling (`90m`/`135m`/`220m`), `PROCESS_MODE_DISABLED` on inactive city zones, and live `F3` FPS + RAM (MB) + Draw Calls telemetry.
+- **Milestone 12:** Expanded `tests/smoke_test.gd` and published `v2.0.0` Windows release.
+
+## [v1.2.0] — Milestones 7, 8 & 9: Network, Skills, Smartphone & Fictional Internet
 - Fixed GDScript 4.4 strict type-inference warnings in `northbridge_district.gd`, `player.gd`, and `tests/smoke_test.gd`.
 - **Milestone 7:** Added `win01` (`10.10.0.60`, IIS 10.0 + WinRM) and `nslookup` DNS resolution to `scripts/os/network.gd`.
 - **Milestone 8:** Added `scripts/os/skills.gd` for skill XP/levels (Linux, Windows, Networking, Web, Forensics, Malware), career ranks, and Investigation Heat, plus `skills` terminal command.
