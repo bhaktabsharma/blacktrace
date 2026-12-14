@@ -15,6 +15,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Link Godot Export Templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot"
+          if [ -d /root/.local/share/godot/export_templates ]; then
+            ln -sfn /root/.local/share/godot/export_templates "$HOME/.local/share/godot/export_templates"
+          fi
+          ls -la "$HOME/.local/share/godot/export_templates/4.4.1.stable/" || true
+
       - name: Import & Run Smoke Tests
         run: |
           godot --headless --path . --import

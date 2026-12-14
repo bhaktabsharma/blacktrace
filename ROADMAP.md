@@ -1,0 +1,24 @@
+# BLACKTRACE — Development Roadmap
+
+Status legend:
+- **Fully implemented**: Complete, tested, and playable.
+- **Partially implemented**: Working core, needs expansion to meet full spec.
+- **Prototype**: Basic playable stub; requires major refactor/expansion.
+- **Planned**: Not yet started.
+
+## Milestone Tracker
+
+| # | Milestone | Status | Notes |
+|---|---|---|---|
+| **1** | **Audit & Stabilize Repository** | **In Progress** | Fix CI export template path, audit all 19 scripts, establish docs & baseline. |
+| **2** | **Player Controller, Camera & Apartment** | **Partially implemented** | 1st-person, head-bob, pause menu, PBR apartment done; 3rd-person, crouch, customization, rentable tiers planned. |
+| **3** | **Polished Explorable 3D City District** | **Prototype** | 4 single-block cities exist; need multi-neighborhood Northbridge district, interiors, traffic, streaming. |
+| **4** | **Vehicles & Public Transport** | **Prototype** | Train journey + laptop exists; drivable cars, buses, metro, taxis, journey skip planned. |
+| **5** | **Complete Linux Desktop & Terminal** | **Partially implemented** | 40+ commands, VFS, SSH, forensics work; package manager, services, man pages, full desktop planned. |
+| **6** | **Windows Virtual Operating System** | **Planned** | Separate Windows desktop, CMD/PowerShell, Registry, Event Viewer, Task Manager, NTFS permissions. |
+| **7** | **Dynamic Virtual Network Simulation** | **Partially implemented** | Static 5-host lab works; procedural topology, routers, firewalls, DNS, persistent VM state planned. |
+| **8** | **Hacking + Open-World Mission Integration** | **Partially implemented** | 8 contracts + web lab work; multi-path investigations, world consequences, dynamic contracts planned. |
+| **9** | **NPCs, Economy, Phone & Internet** | **Planned** | Smartphone UI, fictional internet search/portals, banking, NPC schedules & relationships. |
+| **10** | **Expand All 4 Cities & Storylines** | **Planned** | Full Northbridge, Ironvale, Westhaven, Blackmoor neighborhoods + law/consequence system. |
+| **11** | **Optimize for 8 GB RAM & GTX 1650** | **Partially implemented** | Mobile renderer + Low/Med/High presets done; city streaming, LODs, occlusion culling, real GPU profiling planned. |
+| **12** | **Comprehensive QA & Playable Release** | **Planned** | Expanded automated test suite, memory/FPS soak tests, final release packaging (< 8 GB). |
