@@ -3,9 +3,12 @@ extends Node3D
 
 const Action := preload("res://scripts/action.gd")
 const Art := preload("res://scripts/art.gd")
+const CityBuilder := preload("res://scripts/world/city_builder.gd")
 const Materials := preload("res://scripts/materials.gd")
+const NorthbridgeDistrict := preload("res://scripts/world/northbridge_district.gd")
 const Sound := preload("res://scripts/sound.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
+const Weather := preload("res://scripts/world/weather.gd")
 const SAVE := "user://world.json"
 const ZONES := {"apartment": Vector3.ZERO, "northbridge": Vector3(100, 0, 0), "train": Vector3(200, 0, 0), "westhaven": Vector3(300, 0, 0), "ironvale": Vector3(400, 0, 0), "blackmoor": Vector3(500, 0, 0)}
 const NAMES := {"apartment": "Your apartment", "northbridge": "Northbridge", "train": "On the train", "westhaven": "Westhaven", "ironvale": "Ironvale", "blackmoor": "Blackmoor"}
@@ -28,9 +31,11 @@ var timer := 0.0
 var sun := DirectionalLight3D.new()
 var hud := Label.new()
 var zones := {}
+var city_actors := {}
 var scenery: Array[Node3D] = []
 var street_lights: Array[OmniLight3D] = []
 var owned := []
+var weather := Weather.new()
 var rumble := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var beep := AudioStreamPlayer.new()
@@ -99,6 +104,7 @@ func _ready() -> void:
 	for audio in [ambience, rumble, beep]:
 		add_child(audio)
 	ambience.play()
+	add_child(weather)
 	_load()
 
 func _zone(id: String) -> Node3D:
@@ -189,10 +195,18 @@ func _city(id: String, npc: String, color: Color) -> void:
 
 	for side in [-1, 1]:
 		for i in 4:
+			if id == "northbridge" and i == 2:
+				continue
 			var height: float = 5.5 + ((i * 3 + side + 1) % 4) * 1.8
 			_box(city, Vector3(4, height, 7.8), Vector3(side * 12, height / 2, -12 + i * 8), color.darkened(i * 0.12)).get_child(0).hide()
 			var model: String = "building_" + "ABCD"[(i + CITIES.find(id)) % 4]
 			Art.place(city, model, Vector3(side * 12, 0, -12 + i * 8), Vector3(7.8, height, 4), -side * PI / 2)
+	if id == "northbridge":
+		NorthbridgeDistrict.build(city, buy_coffee, func(): computer.interact(player), talk, _action)
+	city_actors[id] = {
+		"cars": CityBuilder.spawn_traffic(city, -13.0, 13.0),
+		"peds": CityBuilder.spawn_pedestrians(city, -13.0, 13.0),
+	}
 	for end in [-16, 16]:
 		_box_mat(city, Vector3(24, 4.2, 0.4), Vector3(0, 2.1, end), Materials.wall_plaster(color.darkened(0.45)))
 
@@ -342,8 +356,21 @@ func sleep() -> void:
 	save()
 	say("You slept until 08:00.")
 
+func buy_coffee() -> void:
+	if jobs.money < 8:
+		say("Not enough money for coffee ($8).")
+		return
+	jobs.money -= 8
+	jobs._save()
+	say("Bought an espresso ($8). Feeling sharp.")
+
 func talk(npc: String) -> void:
-	var others := {"Dr. Sen": "Once Maya's work is done, check your mail for mine.", "Mr. Kade": "Ironvale Capital pays well for careful audits.", "Rook": "Blackmoor hears things. Read the news."}
+	var others := {
+		"Dr. Sen": "Once Maya's work is done, check your mail for mine.",
+		"Mr. Kade": "Ironvale Capital pays well for careful audits.",
+		"Rook": "Blackmoor hears things. Read the news.",
+		"Alex Lin": "I monitor local subnets from the courtyard. Try 'scan 10.10.0.0/24' at NetPulse Cafe.",
+	}
 	if others.has(npc):
 		say(npc + ": " + others[npc])
 		return
@@ -387,6 +414,9 @@ func _process(delta: float) -> void:
 		left = maxf(left - delta, 0.0)
 		for tree in scenery:
 			tree.position.z = wrapf(tree.position.z + 14.0 * delta, -16.0, 18.0)
+	elif city_actors.has(zone):
+		CityBuilder.tick_actors(city_actors[zone].cars, city_actors[zone].peds, delta)
+	weather.update_weather(delta, player.global_position, zone != "apartment" and zone != "train")
 	if rumble.playing != (zone == "train" and left > 0.0):
 		rumble.playing = not rumble.playing
 	timer += delta
@@ -399,7 +429,8 @@ func _process(delta: float) -> void:
 	var journey := ""
 	if zone == "train":
 		journey = " | arriving in %ds" % ceili(left) if left > 0.0 else " | arrived: use the door"
-	hud.text = "Day %d  %02d:%02d  |  %s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], journey, ("\n" + message) if message else ""]
+	var w_str := (" | " + weather.label()) if (zone != "apartment" and zone != "train") else ""
+	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, ("\n" + message) if message else ""]
 	if show_fps:
 		hud.text += "  |  FPS %d" % Engine.get_frames_per_second()
 

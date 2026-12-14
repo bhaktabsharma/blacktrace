@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased] — Milestone 2: Player Controller, Camera, Character & Apartment Hub
+## [Unreleased] — Milestone 3: Explorable Northbridge District & World Systems
+- Added `scripts/world/city_builder.gd` modular city geometry, traffic pool, and pedestrian pool (active-city ticked only).
+- Added `scripts/world/weather.gd` lightweight Clear/Overcast/Rain particle system.
+- Added `scripts/world/northbridge_district.gd` expanding Northbridge with East Commercial/Cafe Avenue (Park Plaza, walk-in Northbridge Cafe, walk-in NetPulse Internet Cafe with public terminals) and West Residential Courtyard (Alex Lin NPC).
+- Expanded `tests/smoke_test.gd` with Northbridge traffic, pedestrians, weather, and cafe tests.
+
+## [Milestone 2] — Player Controller, Camera, Character & Apartment Hub
 - Added `scripts/player_profile.gd` for persistent appearance customization, inventory, and workstation hardware tiers (`user://profile.json`).
 - Added `scripts/character_visual.gd` lightweight articulated 3D character rig with procedural idle, walk, run, crouch, and sit animations.
 - Upgraded `scripts/player.gd` with 1st/3rd-person camera toggle (`V` + `SpringArm3D`), crouch (`C`/`Ctrl`), jump (`Space`), sitting, and Profile/Inventory (`I`) + Wardrobe overlays.

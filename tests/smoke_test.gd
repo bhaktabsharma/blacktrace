@@ -185,6 +185,12 @@ func _run() -> void:
 	await process_frame
 	_check(hud.get_global_rect().end.y <= hud.get_viewport_rect().size.y, "bottom HUD on screen")
 	_check(world.get_node("Travel").beep.stream.data.size() > 0, "sound generated")
+	var t_nb: Node = world.get_node("Travel")
+	_check(t_nb.city_actors["northbridge"].cars.size() == 2 and t_nb.city_actors["northbridge"].peds.size() == 3, "northbridge traffic and pedestrians")
+	_check(t_nb.weather.label() in ["Clear", "Overcast", "Rain"], "weather system active")
+	var pre_coffee: int = sh2.jobs.money
+	t_nb.buy_coffee()
+	_check(sh2.jobs.money == pre_coffee - 8, "northbridge cafe purchase")
 	_check("shop01" in sh2.run("scan 10.10.0.0/24"), "shop discovered")
 	_check("syntax error" in sh2.run("curl \"shop01/login?user=a'&pass=b\""), "sql error hint")
 	_check("401" in sh2.run("curl 'shop01/login?user=admin&pass=x'"), "normal login fails")
