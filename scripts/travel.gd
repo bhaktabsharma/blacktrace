@@ -3,17 +3,19 @@ extends Node3D
 
 const Action := preload("res://scripts/action.gd")
 const Art := preload("res://scripts/art.gd")
+const Car := preload("res://scripts/vehicles/car.gd")
 const CityBuilder := preload("res://scripts/world/city_builder.gd")
 const Materials := preload("res://scripts/materials.gd")
 const NorthbridgeDistrict := preload("res://scripts/world/northbridge_district.gd")
 const Sound := preload("res://scripts/sound.gd")
+const TransportUI := preload("res://scripts/vehicles/transport_ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const SAVE := "user://world.json"
 const ZONES := {"apartment": Vector3.ZERO, "northbridge": Vector3(100, 0, 0), "train": Vector3(200, 0, 0), "westhaven": Vector3(300, 0, 0), "ironvale": Vector3(400, 0, 0), "blackmoor": Vector3(500, 0, 0)}
 const NAMES := {"apartment": "Your apartment", "northbridge": "Northbridge", "train": "On the train", "westhaven": "Westhaven", "ironvale": "Ironvale", "blackmoor": "Blackmoor"}
 const CITIES := ["northbridge", "westhaven", "ironvale", "blackmoor"]
-const ITEMS := {"pass": ["rail pass (free tickets)", 300], "first": ["first-class card (faster trains)", 150], "lamp": ["desk lamp for home", 60], "rig": ["dual-monitor workstation", 220], "server": ["home security lab rack", 450]}
+const ITEMS := {"pass": ["rail pass (free tickets)", 300], "first": ["first-class card (faster trains)", 150], "lamp": ["desk lamp for home", 60], "rig": ["dual-monitor workstation", 220], "server": ["home security lab rack", 450], "car": ["personal sedan", 350]}
 const ARRIVE := Vector3(0, 0.05, -9)
 
 var player: CharacterBody3D
@@ -32,10 +34,12 @@ var sun := DirectionalLight3D.new()
 var hud := Label.new()
 var zones := {}
 var city_actors := {}
+var cars_list: Array = []
 var scenery: Array[Node3D] = []
 var street_lights: Array[OmniLight3D] = []
 var owned := []
 var weather := Weather.new()
+var transport_ui := TransportUI.new()
 var rumble := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var beep := AudioStreamPlayer.new()
@@ -105,6 +109,7 @@ func _ready() -> void:
 		add_child(audio)
 	ambience.play()
 	add_child(weather)
+	add_child(transport_ui)
 	_load()
 
 func _zone(id: String) -> Node3D:
@@ -238,6 +243,15 @@ func _city(id: String, npc: String, color: Color) -> void:
 			_sign(city, NAMES[to], Vector3(x, 1.7 + 0.35 * (CITIES.find(to) % 2), -12.6), 0.0045)
 			x -= 1.5
 	_action(city, Vector3(1.4, 2.2, 0.3), Vector3(3, 1.1, -15.6), Color(0.1, 0.35, 0.6), "Board train", board)
+	_action(city, Vector3(0.8, 1.8, 0.6), Vector3(-7.6, 0.9, 6.0), Color(0.85, 0.68, 0.15), "Hire Taxi ($25)", _open_taxi.bind(id))
+	CityBuilder.sign3d(city, "TAXI", Vector3(-7.6, 2.1, 6.0), 0.007)
+	_action(city, Vector3(0.8, 1.8, 0.6), Vector3(7.6, 0.9, -8.5), Color(0.18, 0.45, 0.72), "Intercity Bus ($12)", _open_bus.bind(id))
+	CityBuilder.sign3d(city, "BUS", Vector3(7.6, 2.1, -8.5), 0.007)
+	if id == "northbridge":
+		var car := Car.new()
+		car.position = Vector3(-5.2, 0.05, 8.0)
+		city.add_child(car)
+		cars_list.append(car)
 	_sign(city, npc, Vector3(6, 2.35, 2), 0.007)
 	_add_npc(city, Vector3(6, 0.08, 2), color.lightened(0.25), npc)
 
@@ -356,6 +370,41 @@ func sleep() -> void:
 	save()
 	say("You slept until 08:00.")
 
+func _open_taxi(from_city: String) -> void:
+	var opts := []
+	for c in CITIES:
+		if c != from_city:
+			opts.append(["Taxi to %s ($25)" % NAMES[c], c])
+	transport_ui.open("HIRE TAXI", opts, taxi_to)
+
+func _open_bus(from_city: String) -> void:
+	var opts := []
+	for c in CITIES:
+		if c != from_city:
+			opts.append(["Bus to %s ($12)" % NAMES[c], c])
+	transport_ui.open("INTERCITY BUS", opts, bus_to)
+
+func taxi_to(to: String) -> void:
+	if jobs.money < 25:
+		say("Not enough money for taxi ($25).")
+		return
+	jobs.money -= 25
+	jobs._save()
+	minutes += 35
+	go(to, ARRIVE, PI)
+	say("Arrived in %s by taxi." % NAMES[to])
+
+func bus_to(to: String) -> void:
+	if jobs.money < 12:
+		say("Not enough money for bus ($12).")
+		return
+	jobs.money -= 12
+	jobs._save()
+	dest = to
+	left = 25.0
+	go("train", Vector3(0, 0.05, 4), 0.0)
+	say("Boarded bus to %s. Sit to skip journey." % NAMES[to])
+
 func buy_coffee() -> void:
 	if jobs.money < 8:
 		say("Not enough money for coffee ($8).")
@@ -430,7 +479,12 @@ func _process(delta: float) -> void:
 	if zone == "train":
 		journey = " | arriving in %ds" % ceili(left) if left > 0.0 else " | arrived: use the door"
 	var w_str := (" | " + weather.label()) if (zone != "apartment" and zone != "train") else ""
-	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, ("\n" + message) if message else ""]
+	var car_str := ""
+	for c in cars_list:
+		if c.driver != null:
+			car_str = " | %d km/h | Fuel %d%% [E Exit]" % [int(absf(c.speed) * 4.5), int(c.fuel)]
+			break
+	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, ("\n" + message) if message else ""]
 	if show_fps:
 		hud.text += "  |  FPS %d" % Engine.get_frames_per_second()
 

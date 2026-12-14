@@ -13,7 +13,7 @@ Status legend:
 | **1** | **Audit & Stabilize Repository** | **Fully implemented** | CI tests & Windows `.exe` export verified; studio docs & baseline established. |
 | **2** | **Player Controller, Camera & Apartment** | **Fully implemented** | 1st/3rd-person toggle (`V`), crouch, jump, sit, articulated character rig, wardrobe customizer, inventory, workstation hardware tiers. |
 | **3** | **Polished Explorable 3D City District** | **Partially implemented** | Northbridge expanded (Boulevard + East Cafe/Internet Cafe Ave + West Courtyard), traffic/pedestrian pool, weather; full 4-city streaming in Milestone 10–11. |
-| **4** | **Vehicles & Public Transport** | **Prototype** | Train journey + laptop exists; drivable cars, buses, metro, taxis, journey skip planned. |
+| **4** | **Vehicles & Public Transport** | **Partially implemented** | Drivable car (`car.gd` with chase cam, fuel, enter/exit), Taxi fast travel, Intercity Bus + Train with journey skip; Metro & vehicle dealer spawning planned. |
 | **5** | **Complete Linux Desktop & Terminal** | **Partially implemented** | 40+ commands, VFS, SSH, forensics work; package manager, services, man pages, full desktop planned. |
 | **6** | **Windows Virtual Operating System** | **Planned** | Separate Windows desktop, CMD/PowerShell, Registry, Event Viewer, Task Manager, NTFS permissions. |
 | **7** | **Dynamic Virtual Network Simulation** | **Partially implemented** | Static 5-host lab works; procedural topology, routers, firewalls, DNS, persistent VM state planned. |

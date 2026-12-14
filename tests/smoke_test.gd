@@ -191,6 +191,14 @@ func _run() -> void:
 	var pre_coffee: int = sh2.jobs.money
 	t_nb.buy_coffee()
 	_check(sh2.jobs.money == pre_coffee - 8, "northbridge cafe purchase")
+	var car: Node = t_nb.cars_list[0]
+	car.interact(p2)
+	_check(car.driver == p2 and p2.busy, "player enters drivable car")
+	car.exit_car()
+	_check(car.driver == null and not p2.busy, "player exits drivable car")
+	var pre_taxi: int = sh2.jobs.money
+	t_nb.taxi_to("ironvale")
+	_check(t_nb.zone == "ironvale" and sh2.jobs.money == pre_taxi - 25, "taxi fast travel")
 	_check("shop01" in sh2.run("scan 10.10.0.0/24"), "shop discovered")
 	_check("syntax error" in sh2.run("curl \"shop01/login?user=a'&pass=b\""), "sql error hint")
 	_check("401" in sh2.run("curl 'shop01/login?user=admin&pass=x'"), "normal login fails")

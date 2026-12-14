@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased] — Milestone 3: Explorable Northbridge District & World Systems
+## [Unreleased] — Milestone 4: Drivable Cars, Taxi & Intercity Bus
+- Added `scripts/vehicles/car.gd`: drivable car (`W/A/S/D`, `Space` handbrake, `E/F` exit) with chase `SpringArm3D` camera, fuel, and collision damage.
+- Added `scripts/vehicles/transport_ui.gd`: destination selector overlay for Taxi (`$25` instant travel) and Intercity Bus (`$12`).
+- Added drivable car in Northbridge, Taxi stands and Bus stops in all 4 cities, and purchasable `personal sedan` in Ironvale Tech Shop.
+- Added car enter/exit and taxi fast-travel assertions to `tests/smoke_test.gd`.
+
+## [Milestone 3] — Explorable Northbridge District & World Systems
 - Added `scripts/world/city_builder.gd` modular city geometry, traffic pool, and pedestrian pool (active-city ticked only).
 - Added `scripts/world/weather.gd` lightweight Clear/Overcast/Rain particle system.
 - Added `scripts/world/northbridge_district.gd` expanding Northbridge with East Commercial/Cafe Avenue (Park Plaza, walk-in Northbridge Cafe, walk-in NetPulse Internet Cafe with public terminals) and West Residential Courtyard (Alex Lin NPC).
