@@ -68,7 +68,7 @@ static func build(city: Node3D, buy_coffee_fn: Callable, open_pc_fn: Callable, t
 
 	# Independent Researcher NPC in West Courtyard
 	CityBuilder.sign3d(city, "Alex Lin", Vector3(-19.0, 2.35, 3.0), 0.007)
-	var alex := action_fn.call(city, Vector3(0.55, 1.7, 0.4), Vector3(-19.0, 0.93, 3.0), Color(0.26, 0.42, 0.52), "Talk to Alex Lin", talk_fn.bind("Alex Lin"))
+	var alex: StaticBody3D = action_fn.call(city, Vector3(0.55, 1.7, 0.4), Vector3(-19.0, 0.93, 3.0), Color(0.26, 0.42, 0.52), "Talk to Alex Lin", talk_fn.bind("Alex Lin"))
 	alex.get_child(0).hide()
 	CityBuilder.add_npc_body(alex, Color(0.26, 0.42, 0.52))
 

@@ -3,6 +3,7 @@ extends CharacterBody3D
 signal prompt_changed(text: String)
 
 const CharacterVisual := preload("res://scripts/character_visual.gd")
+const PhoneUI := preload("res://scripts/ui/phone_ui.gd")
 const PlayerProfile := preload("res://scripts/player_profile.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Sound := preload("res://scripts/sound.gd")
@@ -39,6 +40,7 @@ var _sensitivity := 0.0022
 var _pause_layer := CanvasLayer.new()
 var _inv_layer := CanvasLayer.new()
 var _custom_layer := CanvasLayer.new()
+var phone := PhoneUI.new()
 var _inv_label: Label
 var _qual_btn: Button
 var _mute_btn: Button
@@ -76,6 +78,7 @@ func _ready() -> void:
 	_build_pause_menu()
 	_build_inventory_ui()
 	_build_customizer_ui()
+	add_child(phone)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _apply_camera_mode() -> void:
@@ -205,7 +208,7 @@ func _build_inventory_ui() -> void:
 
 func _refresh_inventory() -> void:
 	var tiers := ["Basic Desk", "Dual-Monitor Rig", "Home Security Lab"]
-	var tier := tiers[clampi(int(profile.data.hardware_tier), 0, 2)]
+	var tier: String = tiers[clampi(int(profile.data.hardware_tier), 0, 2)]
 	var items := "\n".join(PackedStringArray(profile.data.inventory))
 	_inv_label.text = "Name: %s\nRole: %s\nWorkstation: %s\n\nBelongings:\n%s" % [profile.data.name, profile.data.title, tier, items]
 
@@ -315,8 +318,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				if _inv_layer.visible or _custom_layer.visible:
 					_close_overlays()
+				elif phone.visible:
+					phone.toggle(false)
 				else:
 					_set_paused(not paused)
+				return
+			KEY_P:
+				if not paused and not _inv_layer.visible and not _custom_layer.visible:
+					phone.toggle(not phone.visible)
 				return
 			KEY_F10:
 				get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

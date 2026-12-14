@@ -40,7 +40,11 @@ const HOSTS := {
 		"users": {"audit": "Audit-2026"}, "sudo": {},
 		"files": {"/home/audit/brief.txt": ["Check permissions under /etc/mail\n", "audit", "audit", 644],
 			"/etc/mail/main.conf": ["domain=ironvale.lab\n", "root", "root", 644],
-			"/etc/mail/relay.conf": ["relay_host=smtp.ironvale.lab\n", "root", "root", 666]}}}
+			"/etc/mail/relay.conf": ["relay_host=smtp.ironvale.lab\n", "root", "root", 666]}},
+	"win01": {"ips": ["10.10.0.60"], "ports": {80: "http IIS 10.0", 5985: "winrm PowerShell"},
+		"info": {80: "Microsoft-IIS/10.0\nPaths: /  /status.txt", 5985: "WinRM endpoint (manage via Win11 VM)"},
+		"pages": {"/": "Ironvale Windows Portal (IIS 10.0)\n", "/status.txt": "Host: WIN-TRACE\nToken: WIN-LAB-2026\n"},
+		"users": {}, "sudo": {}, "files": {}}}
 
 var found := {}
 var solved := []
@@ -85,6 +89,11 @@ func run(shell, cmd: String, a: Array) -> String:
 			var ips: Array = HOSTS[shell.host].ips
 			for i in ips.size():
 				out += "eth%d: inet %s/24\n" % [i, ips[i]]
+		"nslookup":
+			var target: String = arg.trim_suffix(".lab")
+			if not HOSTS.has(target):
+				return shell._err("nslookup: can't find " + arg)
+			return "Server:  10.10.0.1\nName:    %s.lab\nAddress: %s\n" % [target, ", ".join(PackedStringArray(HOSTS[target].ips))]
 		"netmap":
 			for name in found:
 				var ports: Array = found[name].map(func(p): return int(p))
@@ -98,6 +107,7 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("submit: wrong flag")
 			if arg not in solved:
 				solved.append(arg)
+				shell.skills.gain("web" if "sql" in arg or "xss" in arg or "access" in arg or "traversal" in arg else "networking", 25)
 			out = "Correct: %s\n" % FLAGS[arg]
 		"scan" when arg.ends_with("/24"):
 			var base := arg.trim_suffix("/24")
@@ -111,6 +121,8 @@ func run(shell, cmd: String, a: Array) -> String:
 		"scan", "ping", "enum", "curl":
 			var url := arg.trim_prefix("http://")
 			var target := url.get_slice("/", 0) if cmd == "curl" else arg
+			if cmd == "curl" and target in ["search.lab", "bakery.lab", "ironvale.lab", "secforum.lab"]:
+				return Web.site(target, url.substr(target.length()))
 			var name := find(shell.host, target)
 			if name == "":
 				return shell._err("%s: %s: Network is unreachable or unknown host" % [cmd, target])
@@ -131,6 +143,9 @@ func run(shell, cmd: String, a: Array) -> String:
 				if not info.ports.has(80):
 					return shell._err("curl: connection refused")
 				var path := url.substr(target.length())
-				out = Web.page(path) if info.has("app") else info.pages.get(path if path else "/", "404 Not Found\n")
+				if target in ["search.lab", "bakery.lab", "ironvale.lab", "secforum.lab"]:
+					out = Web.site(target, path)
+				else:
+					out = Web.page(path) if info.has("app") else info.pages.get(path if path else "/", "404 Not Found\n")
 	_save()
 	return out

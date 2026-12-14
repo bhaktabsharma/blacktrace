@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl nslookup skills"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -15,10 +15,12 @@ const MAN := {
 	"systemctl": "systemctl status [svc] | sudo systemctl start|stop <svc>"}
 const Missions := preload("res://scripts/os/missions.gd")
 const Network := preload("res://scripts/os/network.gd")
+const Skills := preload("res://scripts/os/skills.gd")
 
 var fs := VFS.new()
 var net := Network.new()
 var jobs := Missions.new()
+var skills := Skills.new()
 var host := "blacktrace"
 var sessions := []
 var pending := {}
@@ -355,8 +357,10 @@ func _exec(args: Array, input: String) -> String:
 					_err("kill: %s: Operation not permitted" % x)
 				else:
 					procs.erase(pid)
-		"ip", "ping", "scan", "enum", "curl", "netmap", "challenges", "submit":
+		"ip", "ping", "scan", "enum", "curl", "netmap", "challenges", "submit", "nslookup":
 			return net.run(self, cmd, a)
+		"skills":
+			return skills.summary() + "\n"
 		"mail", "report", "reply", "status", "news":
 			return jobs.run(self, cmd, a)
 		"strings":

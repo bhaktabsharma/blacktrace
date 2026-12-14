@@ -43,3 +43,15 @@ static func page(path: String) -> String:
 				return "404 Not found. (Server folders nearby: secret/flag.txt)\n"
 			return "404 Not found\n"
 	return "404 Not Found\n"
+
+static func site(host: String, _path: String) -> String:
+	match host:
+		"search.lab":
+			return "BLACKTRACE SEARCH\nIndexed sites:\n  bakery.lab    - Northbridge Bakery\n  ironvale.lab  - Ironvale Capital\n  secforum.lab  - Security Researchers Forum\n  shop01/       - Training Web Target\n"
+		"bakery.lab":
+			return "NORTHBRIDGE BAKERY\nFresh bread & pastries daily.\nStaff portal: web01.lab (authorised audits only)\n"
+		"ironvale.lab":
+			return "IRONVALE CAPITAL\nCorporate Finance & Infrastructure.\nMail relay: mail01.lab | Windows Portal: win01.lab (10.10.0.60)\n"
+		"secforum.lab":
+			return "SECFORUM.LAB — Community Disclosures\n[Tip] Always check /robots.txt and writable cron/sudo scripts.\n[Tip] Use 'win01' or Win11 VM for IIS & Event Log audits.\n"
+	return "404 Not Found\n"

@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased] — Milestones 5 & 6: Linux Desktop + Windows Virtual OS + Visual Polish
+## [Unreleased] — Milestones 7, 8 & 9: Network, Skills, Smartphone & Fictional Internet
+- Fixed GDScript 4.4 strict type-inference warnings in `northbridge_district.gd`, `player.gd`, and `tests/smoke_test.gd`.
+- **Milestone 7:** Added `win01` (`10.10.0.60`, IIS 10.0 + WinRM) and `nslookup` DNS resolution to `scripts/os/network.gd`.
+- **Milestone 8:** Added `scripts/os/skills.gd` for skill XP/levels (Linux, Windows, Networking, Web, Forensics, Malware), career ranks, and Investigation Heat, plus `skills` terminal command.
+- **Milestone 9:** Added interactive Smartphone `[P]` (`scripts/ui/phone_ui.gd`) with Banking, Contacts, News, Skills, and Map apps, and expanded `scripts/os/web.gd` with `search.lab`, `bakery.lab`, `ironvale.lab`, and `secforum.lab`.
+- Expanded `tests/smoke_test.gd` with DNS, Windows IIS, fictional internet, skill XP, and smartphone tests.
+
+## [v1.1.0] — Milestones 5 & 6: Linux Desktop + Windows Virtual OS + Visual Polish
 - **Milestone 5 (Linux OS):** Added `apt` (`update`, `list`, `install`) and `systemctl` (`status`, `start`, `stop`, `restart`) to `scripts/os/shell.gd`, plus `NetMap` and `Processes` GUI apps to `scripts/os/desktop.gd`.
 - **Milestone 6 (Windows VM):** Added `scripts/os/windows/win_vfs.gd`, `win_shell.gd`, and `win_desktop.gd` with separate Windows VFS, NTFS-style ACLs, Registry, Event Log, CMD/PowerShell (`dir`, `type`, `whoami`, `ipconfig`, `netstat`, `tasklist`, `sc`, `reg`, `wevtutil`, `icacls`, `powershell`), File Explorer, Task Manager, Event Viewer, and Registry Viewer.
 - **Visual Polish:** Added procedural normal maps + specular highlights to `scripts/materials.gd`, animated specular/Fresnel water shader (`scripts/world/water_mat.gd`), and Northbridge Riverfront Pier + distant hillside silhouettes.

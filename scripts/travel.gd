@@ -51,6 +51,7 @@ func _ready() -> void:
 	player = home.get_node("Player")
 	computer = home.get_node("Computer")
 	jobs = computer.desktop.shell.jobs
+	player.phone.bind_systems(jobs, computer.desktop.shell.skills, self)
 	env = home.find_children("*", "WorldEnvironment", false, false)[0].environment
 	sky_mat = env.sky.sky_material as ProceduralSkyMaterial
 	sun.rotation_degrees = Vector3(-55, 30, 0)
