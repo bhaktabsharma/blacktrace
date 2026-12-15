@@ -177,15 +177,7 @@ func _sign(parent: Node3D, text: String, pos: Vector3, scale_m := 0.01) -> void:
 func _add_npc(parent: Node3D, pos: Vector3, shirt_color: Color, npc_name: String) -> void:
 	var person := _action(parent, Vector3(0.55, 1.7, 0.4), pos + Vector3(0, 0.85, 0), shirt_color, "Talk to " + npc_name, talk.bind(npc_name))
 	person.get_child(0).hide()
-	var pants := Materials.flat(Color(0.14, 0.16, 0.22), 0.85)
-	var jacket := Materials.flat(shirt_color, 0.7)
-	var skin := Materials.flat(Color(0.76, 0.58, 0.45), 0.65)
-	_visual_box(person, Vector3(0.18, 0.72, 0.18), Vector3(-0.11, -0.49, 0), pants)
-	_visual_box(person, Vector3(0.18, 0.72, 0.18), Vector3(0.11, -0.49, 0), pants)
-	_visual_box(person, Vector3(0.42, 0.58, 0.24), Vector3(0, 0.14, 0), jacket)
-	_visual_box(person, Vector3(0.13, 0.52, 0.14), Vector3(-0.29, 0.12, 0), jacket)
-	_visual_box(person, Vector3(0.13, 0.52, 0.14), Vector3(0.29, 0.12, 0), jacket)
-	_visual_box(person, Vector3(0.26, 0.28, 0.26), Vector3(0, 0.60, 0), skin)
+	CityBuilder.add_npc_body(person, shirt_color)
 
 func _city(id: String, npc: String, color: Color) -> void:
 	var city := _zone(id)

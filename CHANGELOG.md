@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.0-dev] — Phase 3: Windows/Linux DFIR, Realistic Characters & Web Export
+- **Realistic Human Characters (`character_visual.gd`, `city_builder.gd`, `travel.gd`):** Replaced boxy limbs with smooth, anatomically proportioned `CapsuleMesh`/`CylinderMesh`/`SphereMesh` human rigs (neck, collar, hands, shoes, hair cap, realistic PBR roughness).
+- **Windows VM Expansion (`win_shell.gd`):** Added `hostname`, `systeminfo`, `findstr`, `where`, `schtasks`, and PowerShell cmdlets (`Get-ComputerInfo`, `Get-ChildItem`, `Get-EventLog`, `Get-WinEvent`, `Get-ScheduledTask`, `Get-NetIPAddress`, `Get-ItemProperty`).
+- **Linux DFIR Expansion (`shell.gd`):** Added `top`, `journalctl`, `file`, and `xxd`.
+- **Web Export Fix (`project.godot`, `export_presets.cfg`):** Enabled `import_etc2_astc=true` and `for_desktop=true` on Web preset for GitHub Pages deployment.
+
 ## [4.0.0-dev] — Phase 2: Deep Hacking Engine & GitHub Pages Web Build
 - **Vulnerability DB (`scripts/network/vuln_db.gd`):** Added structured fictional CVE advisories (`BT-CVE-2026-0101`, `0204`, `0418`, `0509`) with severity, prerequisites, detection, and remediation.
 - **Stateful Hacking & Recon (`scripts/os/network.gd`, `shell.gd`):** Added persistent `compromised` host state, structured exploit prerequisites (must scan target port before exploiting), and recon commands (`ifconfig`, `ip route`, `ss`, `netstat`, `arp`, `dig`, `wget`, `vulndb`).

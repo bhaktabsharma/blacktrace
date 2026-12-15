@@ -50,7 +50,32 @@ func _exec(cmd: String, a: Array) -> String:
 		"cls":
 			return "\f"
 		"help":
-			return "Commands: dir cd type mkdir copy move del whoami ipconfig netstat tasklist taskkill sc reg wevtutil icacls powershell cls help\n"
+			return "Commands: dir cd type mkdir copy move del findstr where hostname systeminfo whoami ipconfig netstat tasklist taskkill sc schtasks reg wevtutil icacls powershell cls help\n"
+		"hostname":
+			return host + "\n"
+		"systeminfo":
+			return "Host Name:                 %s\nOS Name:                   BLACKTRACE Windows Workstation\nOS Version:                10.0.22631 Build 22631\nSystem Type:               x64-based PC\n" % host
+		"where":
+			if a.is_empty():
+				return "ERROR: Invalid syntax.\n"
+			var bin: String = a[0].to_lower().trim_suffix(".exe")
+			if bin in ["cmd", "powershell", "reg", "sc", "wevtutil", "icacls", "schtasks", "tasklist", "netstat", "ipconfig"]:
+				return "C:\\Windows\\System32\\%s.exe\n" % bin
+			return "INFO: Could not find files for the given pattern(s).\n"
+		"findstr":
+			if a.size() < 2:
+				return "FINDSTR: Bad command line\n"
+			var needle: String = a[0]
+			var n := fs.lookup(fs.norm_path(a[1], cwd), user)
+			if n.is_empty() or n.has("children"):
+				return fs.error + "\n"
+			var out := ""
+			for line in str(n.content).split("\n"):
+				if needle.to_lower() in line.to_lower():
+					out += line + "\n"
+			return out
+		"schtasks":
+			return "TaskName                                 Next Run Time          Status\n======================================== ====================== ===============\n\\Blacktrace\\TelemetryCheck               N/A                    Ready\n\\Blacktrace\\UpdaterTask                  03:00:00               Running (C:\\ProgramData\\updater.exe)\n"
 		"whoami":
 			if a and a[0].to_lower() == "/priv":
 				return "USER: %s\\%s\nSeChangeNotifyPrivilege    Bypass traverse checking    Enabled\nSeShutdownPrivilege        Shut down the system        Disabled\n" % [host, user]
@@ -193,6 +218,18 @@ func _ps(a: Array) -> String:
 			return _exec("sc", ["query"])
 		"get-nettcpconnection":
 			return _exec("netstat", ["-ano"])
+		"get-netipaddress":
+			return _exec("ipconfig", [])
+		"get-computerinfo":
+			return _exec("systeminfo", [])
+		"get-childitem":
+			return _exec("dir", a.slice(1))
 		"get-content":
 			return _exec("type", a.slice(1))
+		"get-eventlog", "get-winevent":
+			return _exec("wevtutil", ["qe", "all"])
+		"get-scheduledtask":
+			return _exec("schtasks", [])
+		"get-itemproperty":
+			return _exec("reg", ["query"] + a.slice(1))
 	return "powershell: unknown cmdlet '%s'\n" % a[0]

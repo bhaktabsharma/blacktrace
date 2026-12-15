@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -428,12 +428,42 @@ func _exec(args: Array, input: String) -> String:
 			return "Connection closed.\n"
 		"sh":
 			return _run_file(a[0], 4) if a else _err("usage: sh file")
+		"top":
+			return _pipeline_ps()
+		"journalctl":
+			return _read("/var/log/auth.log", cmd)
+		"file":
+			if a.is_empty():
+				return _err("usage: file <path>")
+			var content := _read(a[0], cmd)
+			if content == "" and errors != "":
+				return ""
+			if "#!/" in content:
+				return "%s: POSIX shell script, ASCII text executable\n" % a[0]
+			return "%s: ASCII text\n" % a[0]
+		"xxd":
+			if a.is_empty():
+				return _err("usage: xxd <file>")
+			var content := _read(a[0], cmd)
+			if content == "" and errors != "":
+				return ""
+			var hex := ""
+			var limit := mini(content.length(), 32)
+			for idx in limit:
+				hex += "%02x " % content.unicode_at(idx)
+			return "00000000: %s | %s\n" % [hex.strip_edges(), content.left(16).replace("\n", ".")]
 		"apt":
 			return _apt(a)
 		"systemctl":
 			return _systemctl(a)
 		_:
 			return _err(cmd + ": command not found")
+	return out
+
+func _pipeline_ps() -> String:
+	var out := "Tasks: %d total\nPID  USER   CMD\n" % procs.size()
+	for pid in procs:
+		out += "%-4d %-6s %s\n" % [pid, procs[pid][0], procs[pid][1]]
 	return out
 
 func _apt(a: Array) -> String:
