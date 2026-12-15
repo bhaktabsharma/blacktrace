@@ -90,7 +90,8 @@ func _exec(cmd: String, a: Array) -> String:
 		"mkdir", "md":
 			if a.is_empty():
 				return "The syntax of the command is incorrect.\n"
-			fs.create(fs.norm_path(a[0], cwd), user, true)
+			if fs.create(fs.norm_path(a[0], cwd), user, true).is_empty():
+				return fs.error + "\n"
 			return ""
 		"copy":
 			if a.size() < 2:
@@ -150,6 +151,8 @@ func _exec(cmd: String, a: Array) -> String:
 		"reg":
 			if a.size() >= 2 and a[0].to_lower() == "query":
 				var key: String = a[1]
+				if ("\\sam" in key.to_lower() or "\\security" in key.to_lower()) and user != "SYSTEM" and user != "Administrators":
+					return "ERROR: Access is denied.\n"
 				for rk in fs.registry:
 					if str(rk).to_lower() == key.to_lower():
 						var out: String = str(rk) + "\n"
@@ -173,7 +176,7 @@ func _exec(cmd: String, a: Array) -> String:
 			var n := fs.lookup(fs.norm_path(a[0], cwd), user)
 			if n.is_empty():
 				return fs.error + "\n"
-			return "%s  ACL: %s\n" % [a[0], ", ".join(PackedStringArray(n.get("acl", [])))]
+			return "%s  %s\n" % [a[0], fs.format_acl(n)]
 		"powershell":
 			return _ps(a)
 		_:

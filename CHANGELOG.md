@@ -1,6 +1,11 @@
 # Changelog
 
-## [3.0.0] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
+## [4.0.0-dev] — Phase 1: Stability & Priority Zero Fixes (`v4-development`)
+- **Windows VFS ACL Overhaul (`scripts/os/windows/win_vfs.gd`, `win_shell.gd`):** Replaced flat array ACLs with per-principal `R`/`W`/`X` NTFS-style ACLs, fixed missing `C:\Windows\System32\drivers\etc\hosts`, enforced `W` checks on `create`/`write`/`remove`, enforced parent directory permission checks & ACL inheritance, and restricted `HKLM\SAM` / `HKLM\SECURITY` registry queries.
+- **Save Integrity (`scripts/slots.gd`):** Added `SAVE_VERSION` metadata, pre-load `user://backup` creation, and JSON corruption validation so corrupted slots are rejected safely.
+- **Negative Tests (`tests/smoke_test.gd`):** Added tests proving unprivileged users cannot create/copy/delete in `System32`, bypass ACLs via `..` traversal, read `HKLM\SAM`, or load corrupted saves.
+
+## [3.0.1] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
 - **Grey Hack Network & Tools (`network.gd`, `shell.gd`):** Added `nmap`, `whois`, `traceroute`, `searchsploit`, `exploit`, `decipher`, multi-city ASCII `netmap`, and new Blackmoor hosts (`gw-blackmoor`, `freight01`, `vault01`).
 - **12-Contract Story Campaign (`missions.gd`):** Expanded from 8 to 12 contracts culminating in the Blackmoor Freight exploit -> `decipher` -> Syndicate Vault (`vault01`) investigation.
 - **Unified City & Subnet Map (`phone_ui.gd`):** Linked all 4 3D cities directly to their Grey Hack IP subnets (`10.10.0.0/24` through `10.40.0.0/24`).

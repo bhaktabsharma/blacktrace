@@ -2,7 +2,7 @@ name: Build & Test BLACKTRACE
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, v4-development ]
     tags: [ 'v*' ]
   workflow_dispatch:
 
