@@ -9,6 +9,7 @@ on:
 jobs:
   test-and-export:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     container:
@@ -27,9 +28,16 @@ jobs:
 
       - name: Import & Run Smoke Tests
         run: |
-          godot --headless --path . --import
-          godot --headless --path . -s tests/smoke_test.gd > test.log 2>&1
+          echo "=== IMPORTING ==="
+          timeout 120s godot --headless --path . --import
+          echo "=== RUNNING SMOKE TESTS ==="
+          set +e
+          timeout 60s godot --headless --path . -s tests/smoke_test.gd > test.log 2>&1
+          RC=$?
+          set -e
           cat test.log
+          echo "=== EXIT CODE: $RC ==="
+          if [ $RC -ne 0 ]; then exit $RC; fi
           if grep -nE "SCRIPT ERROR|SHADER ERROR|FAIL " test.log; then exit 1; fi
 
       - name: Export Windows Build
