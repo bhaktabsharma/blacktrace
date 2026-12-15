@@ -35,6 +35,7 @@ static func save_slot(slot: int) -> void:
 	var meta := FileAccess.open("user://save_meta.json", FileAccess.WRITE)
 	if meta:
 		meta.store_string(JSON.stringify({"version": SAVE_VERSION}))
+		meta.close()
 	copy("user://", "user://slot%d" % slot)
 
 static func load_slot(slot: int) -> bool:

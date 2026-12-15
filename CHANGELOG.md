@@ -1,9 +1,10 @@
 # Changelog
 
-## [4.0.0-dev] — Phase 1: Stability & Priority Zero Fixes (`v4-development`)
-- **Windows VFS ACL Overhaul (`scripts/os/windows/win_vfs.gd`, `win_shell.gd`):** Replaced flat array ACLs with per-principal `R`/`W`/`X` NTFS-style ACLs, fixed missing `C:\Windows\System32\drivers\etc\hosts`, enforced `W` checks on `create`/`write`/`remove`, enforced parent directory permission checks & ACL inheritance, and restricted `HKLM\SAM` / `HKLM\SECURITY` registry queries.
-- **Save Integrity (`scripts/slots.gd`):** Added `SAVE_VERSION` metadata, pre-load `user://backup` creation, and JSON corruption validation so corrupted slots are rejected safely.
-- **Negative Tests (`tests/smoke_test.gd`):** Added tests proving unprivileged users cannot create/copy/delete in `System32`, bypass ACLs via `..` traversal, read `HKLM\SAM`, or load corrupted saves.
+## [4.0.0-dev] — Phase 2: Deep Hacking Engine & GitHub Pages Web Build
+- **Vulnerability DB (`scripts/network/vuln_db.gd`):** Added structured fictional CVE advisories (`BT-CVE-2026-0101`, `0204`, `0418`, `0509`) with severity, prerequisites, detection, and remediation.
+- **Stateful Hacking & Recon (`scripts/os/network.gd`, `shell.gd`):** Added persistent `compromised` host state, structured exploit prerequisites (must scan target port before exploiting), and recon commands (`ifconfig`, `ip route`, `ss`, `netstat`, `arp`, `dig`, `wget`, `vulndb`).
+- **GitHub Pages Web Export (`export_presets.cfg`, `project.godot`, `.github/workflows/build.yml`):** Added single-threaded WebAssembly export (`gl_compatibility` on Web) + automated GitHub Pages deployment on `main` and release tags.
+- **Phase 1 Fixes:** Fixed `slots.gd` file handle flush before copy (`meta.close()`), Windows VFS R/W/X ACLs, Registry ACLs, and added negative exploit prerequisite + recon tests.
 
 ## [3.0.1] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
 - **Grey Hack Network & Tools (`network.gd`, `shell.gd`):** Added `nmap`, `whois`, `traceroute`, `searchsploit`, `exploit`, `decipher`, multi-city ASCII `netmap`, and new Blackmoor hosts (`gw-blackmoor`, `freight01`, `vault01`).
