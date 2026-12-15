@@ -26,7 +26,19 @@ const JOBS := [
 		"answer": "update.bad.example", "thanks": "Domain blocked across Ironvale."},
 	{"subject": "Look at your own machine", "pay": 300, "rep": 15, "needs": "",
 		"body": "Rook. Something of mine says you're not alone on your computer. Find the process, stop it, and remove what restarts it.\n\nAnswer: report 8 contained",
-		"answer": "contained", "thanks": "Clean. Blackmoor will remember."}]
+		"answer": "contained", "thanks": "Clean. Blackmoor will remember."},
+	{"subject": "Trace the attacker IP", "pay": 350, "rep": 15, "needs": "",
+		"body": "Maya Rao: Remember 198.51.100.23? Run 'whois 198.51.100.23' to find which gateway host in Blackmoor owns it.\n\nAnswer: report 9 <host>",
+		"answer": "gw-blackmoor", "thanks": "Blackmoor Freight's gateway. We have a trail."},
+	{"subject": "Breach freight01", "pay": 500, "rep": 20, "needs": "FLAG{blackmoor_freight_rce}",
+		"body": "Rook: Pivot through gw-blackmoor (netops / bm-router-26), scan 10.40.0.0/24, use 'searchsploit proftpd', exploit port 21 on freight01, 'decipher' the hash, and submit the flag. Where are they routing stolen ledgers?\n\nAnswer: report 10 <ip>",
+		"answer": "10.40.0.99", "thanks": "Vault01 is next."},
+	{"subject": "Windows portal audit", "pay": 450, "rep": 15, "needs": "",
+		"body": "Kade: Check our Windows server win01 (10.10.0.60) via curl win01/status.txt and inspect the Win11 VM Registry (UpdaterSvc). What executable does UpdaterSvc launch?\n\nAnswer: report 11 <exe>",
+		"answer": "updater.exe", "thanks": "Rogue persistence service removed."},
+	{"subject": "The Syndicate Ledger", "pay": 800, "rep": 30, "needs": "FLAG{syndicate_ledger}",
+		"body": "Dr. Sen: Pivot from freight01 to vault01 (10.40.0.99) and recover /home/vault/ledger.db. Submit the flag and confirm the ledger filename.\n\nAnswer: report 12 <filename>",
+		"answer": "ledger.db", "thanks": "The Blackmoor syndicate is exposed. All cities are safer."}]
 
 var money := 200
 var rep := 0

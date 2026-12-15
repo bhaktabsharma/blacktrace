@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.0] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
+- **Grey Hack Network & Tools (`network.gd`, `shell.gd`):** Added `nmap`, `whois`, `traceroute`, `searchsploit`, `exploit`, `decipher`, multi-city ASCII `netmap`, and new Blackmoor hosts (`gw-blackmoor`, `freight01`, `vault01`).
+- **12-Contract Story Campaign (`missions.gd`):** Expanded from 8 to 12 contracts culminating in the Blackmoor Freight exploit -> `decipher` -> Syndicate Vault (`vault01`) investigation.
+- **Unified City & Subnet Map (`phone_ui.gd`):** Linked all 4 3D cities directly to their Grey Hack IP subnets (`10.10.0.0/24` through `10.40.0.0/24`).
+- **Godot Skills Applied (`awesome-gamedev-agent-skills`):** Switched to `TONE_MAPPER_AGX` (`apartment.gd`) and added strict `SCRIPT ERROR` / `SHADER ERROR` CI log gating (`.github/workflows/build.yml`).
+- Expanded `tests/smoke_test.gd` to test all 12 contracts, `whois`, `searchsploit`, `exploit`, `decipher`, and `vault01` pivoting.
+
 ## [2.0.0] — Milestones 10–12: City Landmarks, Optimization & Release
 - **Milestone 10:** Added `scripts/world/city_landmarks.gd` with Westhaven University & Forensics Lab Terminal, Ironvale Capital Tower, and Blackmoor Freight Yard.
 - **Milestone 11:** Added preset-based camera draw-distance culling (`90m`/`135m`/`220m`), `PROCESS_MODE_DISABLED` on inactive city zones, and live `F3` FPS + RAM (MB) + Draw Calls telemetry.

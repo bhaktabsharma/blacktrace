@@ -69,7 +69,7 @@ func _show_bank() -> void:
 	if _jobs == null:
 		return
 	var rank_str: String = _skills.rank(_jobs.rep) if _skills else "Researcher"
-	_body.text = "Account: Trace\nBalance: $%d\nReputation: %d (%s)\nContracts Done: %d / 8\n\nTip: Complete contracts via 'report' in Terminal to earn payouts." % [_jobs.money, _jobs.rep, rank_str, _jobs.done]
+	_body.text = "Account: Trace\nBalance: $%d\nReputation: %d (%s)\nContracts Done: %d / 12\n\nTip: Complete contracts via 'report' in Terminal to earn payouts." % [_jobs.money, _jobs.rep, rank_str, _jobs.done]
 
 func _show_contacts() -> void:
 	_title.text = "PHONE — CONTACTS"
@@ -89,4 +89,4 @@ func _show_skills() -> void:
 func _show_map() -> void:
 	_title.text = "PHONE — CITY TRANSIT"
 	var loc: String = _travel.NAMES.get(_travel.zone, "Unknown") if _travel else "Northbridge"
-	_body.text = "Current Location: %s\n\nCities:\n- Northbridge (Home, Cafe, NetPulse)\n- Westhaven (University & Forensics)\n- Ironvale (Tech Shop & Finance)\n- Blackmoor (Industrial & Logistics)\n\nTransit: Train, Intercity Bus ($12), Taxi ($25), Car" % loc
+	_body.text = "Current Location: %s\n\nCity & Grey Hack Subnet Map:\n- Northbridge (10.10.0.0/24): Home, Cafe, NetPulse, web01, shop01, win01\n- Westhaven   (10.20.0.0/24): University, Forensics Lab, db01\n- Ironvale    (10.30.0.0/24): Capital Tower, Tech Shop, mail01\n- Blackmoor   (10.40.0.0/24): Freight Yard, gw-blackmoor, freight01, vault01\n\nTransit: Train, Intercity Bus ($12), Taxi ($25), Car" % loc

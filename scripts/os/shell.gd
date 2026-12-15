@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl nslookup skills"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill echo export env history man help clear sh sudo ip ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 recover sandbox apt systemctl nslookup whois traceroute searchsploit exploit decipher skills"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -357,7 +357,7 @@ func _exec(args: Array, input: String) -> String:
 					_err("kill: %s: Operation not permitted" % x)
 				else:
 					procs.erase(pid)
-		"ip", "ping", "scan", "enum", "curl", "netmap", "challenges", "submit", "nslookup":
+		"ip", "ping", "scan", "nmap", "enum", "curl", "netmap", "challenges", "submit", "nslookup", "whois", "traceroute", "searchsploit", "exploit", "decipher":
 			return net.run(self, cmd, a)
 		"skills":
 			return skills.summary() + "\n"

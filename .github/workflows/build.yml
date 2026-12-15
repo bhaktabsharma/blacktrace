@@ -28,7 +28,9 @@ jobs:
       - name: Import & Run Smoke Tests
         run: |
           godot --headless --path . --import
-          godot --headless --path . -s tests/smoke_test.gd
+          godot --headless --path . -s tests/smoke_test.gd > test.log 2>&1
+          cat test.log
+          if grep -nE "SCRIPT ERROR|SHADER ERROR|FAIL " test.log; then exit 1; fi
 
       - name: Export Windows Build
         run: |
