@@ -180,6 +180,8 @@ func _run() -> void:
 	sh2.jobs.money = 1
 	sh2.jobs._save()
 	_check(slots.load_slot(1) and sh2.Missions.new().money == money, "save slot restores game")
+	sh2.jobs.money = money
+	sh2.jobs._save()
 	_check(not slots.load_slot(3), "empty slot refused")
 	var hud: Label = world.get_node("Travel").hud
 	await process_frame

@@ -151,8 +151,8 @@ func _exec(cmd: String, a: Array) -> String:
 			if a.size() >= 2 and a[0].to_lower() == "query":
 				var key: String = a[1]
 				for rk in fs.registry:
-					if rk.to_lower() == key.to_lower():
-						var out := rk + "\n"
+					if str(rk).to_lower() == key.to_lower():
+						var out: String = str(rk) + "\n"
 						for val in fs.registry[rk]:
 							out += "    %-14s REG_SZ    %s\n" % [val, fs.registry[rk][val]]
 						return out
