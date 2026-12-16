@@ -55,16 +55,62 @@ static func add_tree(parent: Node3D, pos: Vector3) -> Node3D:
 	parent.add_child(tree)
 	return tree
 
+static func _cap_part(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var m := CapsuleMesh.new()
+	m.radius = r
+	m.height = h
+	m.radial_segments = 10
+	m.rings = 4
+	m.material = mat
+	mi.mesh = m
+	mi.position = pos
+	parent.add_child(mi)
+
 static func add_npc_body(parent: Node3D, shirt_color: Color, offset_y := 0.0) -> void:
 	var pants := Materials.flat(Color(0.14, 0.16, 0.22), 0.85)
 	var jacket := Materials.flat(shirt_color, 0.7)
-	var skin := Materials.flat(Color(0.76, 0.58, 0.45), 0.65)
-	visual_box(parent, Vector3(0.18, 0.72, 0.18), Vector3(-0.11, -0.49 + offset_y, 0), pants)
-	visual_box(parent, Vector3(0.18, 0.72, 0.18), Vector3(0.11, -0.49 + offset_y, 0), pants)
-	visual_box(parent, Vector3(0.42, 0.58, 0.24), Vector3(0, 0.14 + offset_y, 0), jacket)
-	visual_box(parent, Vector3(0.13, 0.52, 0.14), Vector3(-0.29, 0.12 + offset_y, 0), jacket)
-	visual_box(parent, Vector3(0.13, 0.52, 0.14), Vector3(0.29, 0.12 + offset_y, 0), jacket)
-	visual_box(parent, Vector3(0.26, 0.28, 0.26), Vector3(0, 0.60 + offset_y, 0), skin)
+	var skin := Materials.flat(Color(0.76, 0.58, 0.45), 0.58)
+	var hair := Materials.flat(Color(0.14, 0.11, 0.09), 0.8)
+	var shoe := Materials.flat(Color(0.10, 0.10, 0.12), 0.6)
+	_cap_part(parent, 0.072, 0.70, Vector3(-0.095, -0.50 + offset_y, 0), pants)
+	_cap_part(parent, 0.072, 0.70, Vector3(0.095, -0.50 + offset_y, 0), pants)
+	visual_box(parent, Vector3(0.11, 0.08, 0.22), Vector3(-0.095, -0.86 + offset_y, -0.04), shoe)
+	visual_box(parent, Vector3(0.11, 0.08, 0.22), Vector3(0.095, -0.86 + offset_y, -0.04), shoe)
+	var torso := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.16
+	tm.bottom_radius = 0.14
+	tm.height = 0.54
+	tm.radial_segments = 12
+	tm.material = jacket
+	torso.mesh = tm
+	torso.position = Vector3(0, 0.12 + offset_y, 0)
+	torso.scale = Vector3(1.15, 1.0, 0.72)
+	parent.add_child(torso)
+	_cap_part(parent, 0.052, 0.50, Vector3(-0.22, 0.10 + offset_y, 0), jacket)
+	_cap_part(parent, 0.052, 0.50, Vector3(0.22, 0.10 + offset_y, 0), jacket)
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.115
+	hm.height = 0.23
+	hm.radial_segments = 12
+	hm.rings = 6
+	hm.material = skin
+	head.mesh = hm
+	head.position = Vector3(0, 0.57 + offset_y, 0)
+	head.scale = Vector3(0.92, 1.08, 0.98)
+	parent.add_child(head)
+	var hair_m := MeshInstance3D.new()
+	var hcap := SphereMesh.new()
+	hcap.radius = 0.12
+	hcap.height = 0.20
+	hcap.radial_segments = 10
+	hcap.rings = 4
+	hcap.material = hair
+	hair_m.mesh = hcap
+	hair_m.position = Vector3(0, 0.61 + offset_y, 0.01)
+	parent.add_child(hair_m)
 
 static func spawn_traffic(city: Node3D, z_min: float, z_max: float) -> Array:
 	var cars := []

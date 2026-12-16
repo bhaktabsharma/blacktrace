@@ -1,6 +1,18 @@
 # Changelog
 
-## [3.0.0] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
+## [4.0.0-dev] — Phase 3: Windows/Linux DFIR, Realistic Characters & Web Export
+- **Realistic Human Characters (`character_visual.gd`, `city_builder.gd`, `travel.gd`):** Replaced boxy limbs with smooth, anatomically proportioned `CapsuleMesh`/`CylinderMesh`/`SphereMesh` human rigs (neck, collar, hands, shoes, hair cap, realistic PBR roughness).
+- **Windows VM Expansion (`win_shell.gd`):** Added `hostname`, `systeminfo`, `findstr`, `where`, `schtasks`, and PowerShell cmdlets (`Get-ComputerInfo`, `Get-ChildItem`, `Get-EventLog`, `Get-WinEvent`, `Get-ScheduledTask`, `Get-NetIPAddress`, `Get-ItemProperty`).
+- **Linux DFIR Expansion (`shell.gd`):** Added `top`, `journalctl`, `file`, and `xxd`.
+- **Web Export Fix (`project.godot`, `export_presets.cfg`):** Enabled `import_etc2_astc=true` and `for_desktop=true` on Web preset for GitHub Pages deployment.
+
+## [4.0.0-dev] — Phase 2: Deep Hacking Engine & GitHub Pages Web Build
+- **Vulnerability DB (`scripts/network/vuln_db.gd`):** Added structured fictional CVE advisories (`BT-CVE-2026-0101`, `0204`, `0418`, `0509`) with severity, prerequisites, detection, and remediation.
+- **Stateful Hacking & Recon (`scripts/os/network.gd`, `shell.gd`):** Added persistent `compromised` host state, structured exploit prerequisites (must scan target port before exploiting), and recon commands (`ifconfig`, `ip route`, `ss`, `netstat`, `arp`, `dig`, `wget`, `vulndb`).
+- **GitHub Pages Web Export (`export_presets.cfg`, `project.godot`, `.github/workflows/build.yml`):** Added single-threaded WebAssembly export (`gl_compatibility` on Web) + automated GitHub Pages deployment on `main` and release tags.
+- **Phase 1 Fixes:** Fixed `slots.gd` file handle flush before copy (`meta.close()`), Windows VFS R/W/X ACLs, Registry ACLs, and added negative exploit prerequisite + recon tests.
+
+## [3.0.1] — Grey Hack Story Campaign, Exploit Chain & Godot Skills Polish
 - **Grey Hack Network & Tools (`network.gd`, `shell.gd`):** Added `nmap`, `whois`, `traceroute`, `searchsploit`, `exploit`, `decipher`, multi-city ASCII `netmap`, and new Blackmoor hosts (`gw-blackmoor`, `freight01`, `vault01`).
 - **12-Contract Story Campaign (`missions.gd`):** Expanded from 8 to 12 contracts culminating in the Blackmoor Freight exploit -> `decipher` -> Syndicate Vault (`vault01`) investigation.
 - **Unified City & Subnet Map (`phone_ui.gd`):** Linked all 4 3D cities directly to their Grey Hack IP subnets (`10.10.0.0/24` through `10.40.0.0/24`).

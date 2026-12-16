@@ -2,6 +2,7 @@ extends RefCounted
 ## Isolated, fictional network. Nothing here touches a real socket.
 
 const VFS := preload("res://scripts/os/vfs.gd")
+const VulnDB := preload("res://scripts/network/vuln_db.gd")
 const Web := preload("res://scripts/os/web.gd")
 const PROGRESS := "user://progress.json"
 const FLAGS := {
@@ -72,6 +73,7 @@ const HOSTS := {
 
 var found := {}
 var solved := []
+var compromised := {}
 
 func _init() -> void:
 	if FileAccess.file_exists(PROGRESS):
@@ -79,11 +81,13 @@ func _init() -> void:
 		if data is Dictionary:
 			found = data.get("found", {})
 			solved = data.get("solved", [])
+			compromised = data.get("compromised", {})
 
 func _save() -> void:
 	var file := FileAccess.open(PROGRESS, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"found": found, "solved": solved}))
+		file.store_string(JSON.stringify({"found": found, "solved": solved, "compromised": compromised}))
+		file.close()
 
 func open(host: String):
 	return VFS.new("user://host_%s_v6.json" % host, HOSTS[host].files)
@@ -110,13 +114,34 @@ func run(shell, cmd: String, a: Array) -> String:
 	var out := ""
 	match cmd:
 		"ip":
+			if arg == "route":
+				var ips: Array = HOSTS[shell.host].ips
+				for i in ips.size():
+					out += "%s.0/24 dev eth%d proto kernel scope link src %s\n" % [_net(ips[i]), i, ips[i]]
+				return out + "default via 10.10.0.1 dev eth0\n"
 			var ips: Array = HOSTS[shell.host].ips
 			for i in ips.size():
 				out += "eth%d: inet %s/24\n" % [i, ips[i]]
-		"nslookup":
+		"ifconfig":
+			var ips: Array = HOSTS[shell.host].ips
+			for i in ips.size():
+				out += "eth%d: flags=4163<UP,BROADCAST,RUNNING>  mtu 1500\n        inet %s  netmask 255.255.255.0  ether 02:42:ac:11:00:%02d\n" % [i, ips[i], i + 2]
+		"ss", "netstat":
+			out = "State   Recv-Q  Send-Q  Local Address:Port  Process\n"
+			var ports: Dictionary = HOSTS[shell.host].ports
+			for p in ports:
+				out += "LISTEN  0       128     0.0.0.0:%-11d %s\n" % [int(p), ports[p]]
+		"arp":
+			for name in HOSTS:
+				for ip in HOSTS[name].ips:
+					if _linked(shell.host, ip):
+						out += "%s (%s) at 02:42:0a:00:%02x:01 [ether] on eth0\n" % [name + ".lab", ip, name.hash() % 255]
+		"nslookup", "dig":
 			var target: String = arg.trim_suffix(".lab")
 			if not HOSTS.has(target):
-				return shell._err("nslookup: can't find " + arg)
+				return shell._err(cmd + ": can't find " + arg)
+			if cmd == "dig":
+				return ";; ANSWER SECTION:\n%s.lab.\t\t300\tIN\tA\t%s\n" % [target, HOSTS[target].ips[0]]
 			return "Server:  10.10.0.1\nName:    %s.lab\nAddress: %s\n" % [target, ", ".join(PackedStringArray(HOSTS[target].ips))]
 		"whois":
 			if arg == "":
@@ -134,13 +159,8 @@ func run(shell, cmd: String, a: Array) -> String:
 			if t_host == "":
 				return "1  10.10.0.1 (gateway)  0.4 ms\n2  10.10.0.254 (gw-blackmoor)  1.2 ms\n3  * * * Request timed out (use ssh pivot)\n"
 			return "1  10.10.0.1 (gateway)  0.4 ms\n2  %s (%s)  0.9 ms\n" % [HOSTS[t_host].ips[0], t_host]
-		"searchsploit":
-			var q := arg.to_lower()
-			var res := ""
-			for k in EXPLOITS:
-				if q == "" or q in k:
-					res += "[exploit] %s: %s\n" % [k, EXPLOITS[k]]
-			return res if res else "No exploits found.\n"
+		"searchsploit", "vulndb":
+			return VulnDB.search(arg)
 		"decipher":
 			if arg == "":
 				return shell._err("usage: decipher <hash>")
@@ -155,10 +175,28 @@ func run(shell, cmd: String, a: Array) -> String:
 			var port := int(a[1])
 			if h == "":
 				return shell._err("exploit: host unreachable")
-			if h == "freight01" and port == 21:
+			if not found.has(h) or port not in found[h]:
+				return shell._err("exploit: prerequisite failed — scan %s first (nmap %s)" % [h, h])
+			var banner: String = str(HOSTS[h].ports.get(port, ""))
+			var vuln := VulnDB.match_port(banner, port)
+			if h == "freight01" and port == 21 and not vuln.is_empty():
+				compromised[h] = {"level": "leak", "cve": vuln.cve}
 				shell.skills.gain("networking", 20)
-				return "[+] ProFTPD 1.3.5 mod_copy succeeded!\n[+] Leaked /etc/shadow hash for freight: 9f86d081884c7d659a2feaa0c55ad015\n[+] Crack with: decipher 9f86d081884c7d659a2feaa0c55ad015\n"
+				_save()
+				return "[+] %s (%s) succeeded!\n[+] Leaked /etc/shadow hash for freight: 9f86d081884c7d659a2feaa0c55ad015\n[+] Crack with: decipher 9f86d081884c7d659a2feaa0c55ad015\n" % [vuln.cve, vuln.service]
 			return shell._err("exploit: target service not vulnerable on port %d" % port)
+		"wget":
+			if arg == "":
+				return shell._err("usage: wget <url>")
+			var body := run(shell, "curl", [arg])
+			if body == "":
+				return ""
+			var fname: String = arg.get_slice("/", arg.get_slice_count("/") - 1).get_slice("?", 0)
+			if fname == "":
+				fname = "index.html"
+			if not shell.fs.write(shell._abs(fname), shell.user, body):
+				return shell._err("wget: " + shell.fs.error)
+			return "Saved '%s' (%d bytes)\n" % [fname, body.length()]
 		"netmap":
 			out = "=== GREY HACK TOPOLOGY MAP ===\n"
 			out += "[10.10.0.0/24 Northbridge] -> blacktrace, gateway, web01, shop01, mail01, win01, gw-blackmoor\n"
