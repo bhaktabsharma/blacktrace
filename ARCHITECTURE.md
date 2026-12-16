@@ -24,7 +24,7 @@
 | Linux VFS | `scripts/os/vfs.gd` | In-memory Unix tree with owner/group/mode permissions | Implemented |
 | Virtual Network | `scripts/os/network.gd` | Fictional subnet, `scan`, `ping`, `enum`, `curl`, flags | Implemented |
 | Fictional Web | `scripts/os/web.gd` | Vulnerable shop app (SQLi, IDOR, XSS, path traversal) | Implemented |
-| Missions & Mail | `scripts/os/missions.gd` | 8 sequential contracts, client mail, news, reputation | Implemented |
+| Missions & Mail | `scripts/os/missions.gd` | 12 sequential contracts, client mail, news, reputation | Implemented |
 
 ## Target Modular Architecture (19 Systems)
 As milestones progress, `travel.gd` and `os/` will be cleanly separated into dedicated subsystems under `scripts/core/`, `scripts/world/`, `scripts/vehicles/`, `scripts/npc/`, `scripts/os/linux/`, `scripts/os/windows/`, and `scripts/ui/`:

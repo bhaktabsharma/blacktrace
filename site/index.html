@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d12">
+  <meta name="description" content="Investigate a city-wide cyber mystery in BLACKTRACE, a first-person cyber-investigation game. Play free in your browser.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <title>BLACKTRACE — Investigate the signal</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="#top" aria-label="BLACKTRACE home"><span class="mark">B</span> BLACKTRACE<span class="wordmark-dot">/</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#casefile">THE CASE</a>
+      <a href="#districts">DISTRICTS</a>
+      <a href="#how-to-play">HOW TO PLAY</a>
+    </nav>
+    <a class="nav-cta" href="#play">PLAY NOW <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal"></span> FIELD OPERATIVE // CASE 001</p>
+        <h1>THE CITY<br>IS <span class="accent">TALKING.</span></h1>
+        <p class="hero-lede">Every log leaves a trace. Every client has a story. Follow the signal through a city built on secrets.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#play">PLAY IN YOUR BROWSER <span aria-hidden="true">↘</span></a>
+          <a class="text-link" href="#casefile">READ THE CASE FILE <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-footnote"><span class="live-dot"></span> SINGLE-PLAYER INVESTIGATION <span class="footnote-divider">/</span> WEB + WINDOWS</div>
+      </div>
+      <div class="hero-visual" aria-label="A fictional cyber investigation terminal">
+        <div class="visual-grid"></div>
+        <div class="scanline"></div>
+        <div class="radar radar-one"></div>
+        <div class="radar radar-two"></div>
+        <div class="crosshair">+</div>
+        <div class="visual-label label-top">NORTHBRIDGE // 10.10.0.0/24</div>
+        <div class="visual-label label-right">SIGNAL<br><strong>DETECTED</strong></div>
+        <div class="visual-label label-bottom">TRACE IN PROGRESS <span class="typing-dots">•••</span></div>
+        <div class="visual-index">BT—001</div>
+      </div>
+      <div class="hero-index">01 — 04 <span>///</span> A CITY OF LEADS</div>
+    </section>
+
+    <section class="stats-bar" aria-label="Game overview">
+      <div class="stats-inner wrap">
+        <div><strong>04</strong><span>CONNECTED DISTRICTS</span></div>
+        <div><strong>12</strong><span>STORY CONTRACTS</span></div>
+        <div><strong>02</strong><span>SIMULATED SYSTEMS</span></div>
+        <div><strong>01</strong><span>CASE TO CLOSE</span></div>
+      </div>
+    </section>
+
+    <section class="play-section wrap" id="play">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / STEP INTO THE SIMULATION</p><h2>YOUR DESK IS READY.</h2></div>
+        <span class="build-tag"><span class="live-dot"></span> BROWSER BUILD</span>
+      </div>
+      <div class="game-frame">
+        <div class="frame-bar">
+          <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>BLACKTRACE // SECURE SESSION</span>
+          <button class="fullscreen-button" type="button" aria-label="Enter fullscreen" title="Enter fullscreen">⛶</button>
+        </div>
+        <div class="game-stage">
+          <iframe title="Play BLACKTRACE in your browser" data-src="./game/" allow="autoplay; fullscreen"></iframe>
+          <div class="game-placeholder">
+            <span class="placeholder-icon" aria-hidden="true">◉</span>
+            <p class="eyebrow">GODOT WEB EXPORT // READY</p>
+            <h3>THE INVESTIGATION<br>STARTS HERE.</h3>
+            <p>Load the game in this window. For the best experience, use a desktop browser and keyboard.</p>
+            <a class="button button-primary load-game" href="./game/">LAUNCH THE GAME <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="frame-foot"><span>WASM / WEBGL 2</span><span>YOUR ACTIONS STAY IN THE GAME WORLD</span><span>BLACKTRACE v4.0.0-dev</span></div>
+      </div>
+      <p class="play-note">Need a moment? The web build loads after you press launch. Click inside the game to capture input; press <kbd>Esc</kbd> to release it.</p>
+    </section>
+
+    <section class="case-section section-dark" id="casefile">
+      <div class="wrap case-layout">
+        <div class="case-intro">
+          <p class="eyebrow">02 / THE CASE FILE</p>
+          <h2>ONE LEAK.<br>FOUR CITIES.<br><span class="accent">NO EASY ANSWERS.</span></h2>
+          <p>A bakery's exposed backup file is only the first lead. Read client mail, follow the evidence, and uncover who is moving stolen ledgers through Blackmoor.</p>
+          <div class="case-stamp"><span>CLASSIFICATION</span><strong>FICTIONAL / IN-GAME</strong></div>
+        </div>
+        <div class="case-steps">
+          <article class="case-step"><span class="step-number">01</span><div><h3>TAKE THE BRIEF</h3><p>Meet clients, check your inbox, and learn what is in scope before you investigate.</p></div></article>
+          <article class="case-step"><span class="step-number">02</span><div><h3>FOLLOW THE EVIDENCE</h3><p>Use simulated Linux and Windows tools to examine fictional hosts, files, and logs.</p></div></article>
+          <article class="case-step"><span class="step-number">03</span><div><h3>MAKE YOUR REPORT</h3><p>Submit findings, earn reputation, and decide how to respond when the stakes get personal.</p></div></article>
+          <article class="case-step"><span class="step-number">04</span><div><h3>CONNECT THE CITIES</h3><p>Travel between districts as one contract leads into the next part of the story.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="district-section wrap" id="districts">
+      <div class="section-heading">
+        <div><p class="eyebrow">03 / YOUR INVESTIGATION SPANS</p><h2>FOUR PLACES. ONE NETWORK.</h2></div>
+        <p class="section-aside">Take the train, meet your contacts, and see how each lead connects.</p>
+      </div>
+      <div class="district-grid">
+        <article class="district-card northbridge"><span class="district-coord">10.10.0.0/24</span><span class="district-number">01</span><div><p>THE STARTING POINT</p><h3>NORTHBRIDGE</h3><span>Bakery · Home · Internet cafe</span></div></article>
+        <article class="district-card westhaven"><span class="district-coord">10.20.0.0/24</span><span class="district-number">02</span><div><p>THE PAPER TRAIL</p><h3>WESTHAVEN</h3><span>University · Forensics lab</span></div></article>
+        <article class="district-card ironvale"><span class="district-coord">10.30.0.0/24</span><span class="district-number">03</span><div><p>THE CORPORATE EDGE</p><h3>IRONVALE</h3><span>Capital tower · Tech shop</span></div></article>
+        <article class="district-card blackmoor"><span class="district-coord">10.40.0.0/24</span><span class="district-number">04</span><div><p>THE DEEPER LEAD</p><h3>BLACKMOOR</h3><span>Freight yard · The vault</span></div></article>
+      </div>
+    </section>
+
+    <section class="systems-section section-dark">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">04 / YOUR INVESTIGATION TOOLS</p><h2>BUILT FOR THE CASE.</h2></div>
+          <p class="section-aside">Real investigative thinking. Entirely fictional systems.</p>
+        </div>
+        <div class="systems-grid">
+          <article class="system-card"><span class="system-icon">$_</span><h3>LINUX WORKSTATION</h3><p>Explore a virtual file system, use shell commands, inspect permissions, and work through contained network challenges.</p><span class="system-meta">SHELL / FILES / NETWORK</span></article>
+          <article class="system-card"><span class="system-icon">▣</span><h3>WINDOWS ENVIRONMENT</h3><p>Examine a separate simulated desktop with Windows-style commands, registry entries, event logs, and file permissions.</p><span class="system-meta">CMD / POWERSHELL / DFIR</span></article>
+          <article class="system-card"><span class="system-icon">⌖</span><h3>FIELD KIT</h3><p>Use your phone for contacts, local news, skills, banking, and a map of districts and fictional subnets.</p><span class="system-meta">MAP / CONTACTS / SKILLS</span></article>
+          <article class="system-card"><span class="system-icon">◷</span><h3>A LIVING CITY</h3><p>Move through streets, find landmarks, ride transit, meet contacts, and return home to upgrade your setup.</p><span class="system-meta">EXPLORATION / TRANSIT / UPGRADES</span></article>
+        </div>
+        <p class="safety-note"><span aria-hidden="true">ⓘ</span> BLACKTRACE is a game, not a penetration-testing tool. Its terminals and networks are simulated; no real systems are accessed.</p>
+      </div>
+    </section>
+
+    <section class="how-section wrap" id="how-to-play">
+      <div class="section-heading">
+        <div><p class="eyebrow">05 / FIELD MANUAL</p><h2>HOW TO PLAY.</h2></div>
+        <p class="section-aside">You don't need to know everything. Start with the briefing.</p>
+      </div>
+      <div class="manual-layout">
+        <div class="manual-copy">
+          <div class="manual-item"><span>01</span><p><strong>Start at home.</strong> Look around the apartment and find the computer.</p></div>
+          <div class="manual-item"><span>02</span><p><strong>Press E to interact.</strong> Open your mail and read the first client briefing.</p></div>
+          <div class="manual-item"><span>03</span><p><strong>Use the terminal.</strong> Type <code>help</code> to see commands, <code>mail</code> to review leads, and <code>status</code> to check your objective.</p></div>
+          <div class="manual-item"><span>04</span><p><strong>Report your findings.</strong> Use the format in the briefing, then check mail for your next lead.</p></div>
+          <div class="manual-tip"><span>FIELD TIP</span> Press <kbd>P</kbd> to open your phone. The map, contacts, and current objective are useful when you step outside.</div>
+        </div>
+        <div class="controls-panel">
+          <div class="controls-title"><span>INPUT CONFIGURATION</span><span>KEYBOARD + MOUSE</span></div>
+          <div class="control-row"><span>MOVE</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+          <div class="control-row"><span>LOOK</span><span class="key-label">MOUSE</span></div>
+          <div class="control-row"><span>INTERACT</span><kbd>E</kbd></div>
+          <div class="control-row"><span>SPRINT</span><kbd>SHIFT</kbd></div>
+          <div class="control-row"><span>CROUCH</span><span><kbd>C</kbd> <small>OR</small> <kbd>CTRL</kbd></span></div>
+          <div class="control-row"><span>JUMP</span><kbd>SPACE</kbd></div>
+          <div class="control-row"><span>CAMERA</span><kbd>V</kbd></div>
+          <div class="control-row"><span>SMARTPHONE</span><kbd>P</kbd></div>
+          <div class="control-row"><span>INVENTORY</span><kbd>I</kbd></div>
+          <div class="control-row"><span>PAUSE / RELEASE INPUT</span><kbd>ESC</kbd></div>
+          <div class="control-row"><span>PERFORMANCE DISPLAY</span><kbd>F3</kbd></div>
+          <div class="control-row"><span>MAIN MENU</span><kbd>F10</kbd></div>
+          <p class="driving-tip">DRIVING: <kbd>W</kbd>/<kbd>S</kbd> accelerate · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>SPACE</kbd> handbrake · <kbd>E</kbd>/<kbd>F</kbd> exit</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-cta">
+      <div class="wrap closing-inner">
+        <p class="eyebrow">THE FIRST LEAD IS WAITING</p>
+        <h2>READY TO TRACE IT?</h2>
+        <a class="button button-primary" href="#play">ENTER BLACKTRACE <span aria-hidden="true">↗</span></a>
+        <p>Free to play in your browser. Also available for Windows.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <a class="wordmark" href="#top"><span class="mark">B</span> BLACKTRACE<span class="wordmark-dot">/</span></a>
+    <p>A fictional cyber-investigation game. Built with Godot.</p>
+    <a href="https://github.com/bhaktabsharma/blacktrace">SOURCE CODE ↗</a>
+  </footer>
+</body>
+</html>

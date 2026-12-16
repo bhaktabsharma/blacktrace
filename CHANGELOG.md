@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — Playable Site & Game Guide
+- Reworked the README with the current campaign, controls, browser instructions, and honest platform/performance notes.
+- Added a responsive BLACKTRACE landing page with an embedded, click-to-load Godot Web build and game guide.
+- Updated the Web export and Pages workflow to publish the custom site at the project root and the game under `/game/`.
+- Corrected the documented campaign length to 12 contracts.
+
 ## [4.0.0-dev] — Phase 3: Windows/Linux DFIR, Realistic Characters & Web Export
 - **Realistic Human Characters (`character_visual.gd`, `city_builder.gd`, `travel.gd`):** Replaced boxy limbs with smooth, anatomically proportioned `CapsuleMesh`/`CylinderMesh`/`SphereMesh` human rigs (neck, collar, hands, shoes, hair cap, realistic PBR roughness).
 - **Windows VM Expansion (`win_shell.gd`):** Added `hostname`, `systeminfo`, `findstr`, `where`, `schtasks`, and PowerShell cmdlets (`Get-ComputerInfo`, `Get-ChildItem`, `Get-EventLog`, `Get-WinEvent`, `Get-ScheduledTask`, `Get-NetIPAddress`, `Get-ItemProperty`).
