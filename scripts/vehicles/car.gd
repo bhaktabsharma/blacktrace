@@ -95,10 +95,10 @@ func _physics_process(delta: float) -> void:
 
 	if handbrake:
 		speed = move_toward(speed, 0.0, BRAKE * 1.4 * delta)
-	elif throttle > 0.0 and fuel > 0.0:
+	elif throttle > 0.0 and fuel > 0.0 and health > 0.0:
 		speed = move_toward(speed, MAX_SPEED, ACCEL * delta)
 		fuel = maxf(fuel - delta * 0.25, 0.0)
-	elif throttle < 0.0:
+	elif throttle < 0.0 and health > 0.0:
 		speed = move_toward(speed, REVERSE_SPEED, BRAKE * delta)
 	else:
 		speed = move_toward(speed, 0.0, DRAG * delta)
@@ -111,9 +111,11 @@ func _physics_process(delta: float) -> void:
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
-	var pre_speed := absf(speed)
+	var pre_vel := Vector2(velocity.x, velocity.z).length()
 	move_and_slide()
-	if get_slide_collision_count() > 0 and pre_speed > 8.0 and absf(speed) < pre_speed * 0.5:
-		health = maxf(health - 5.0, 10.0)
-		speed *= 0.4
+	var post_vel := Vector2(velocity.x, velocity.z).length()
+	if get_slide_collision_count() > 0 and pre_vel > 6.0 and post_vel < pre_vel * 0.6:
+		var impact := (pre_vel - post_vel) * 1.5
+		health = maxf(health - impact, 0.0)
+		speed = signf(speed) * post_vel * 0.5
 	driver.global_position = global_position

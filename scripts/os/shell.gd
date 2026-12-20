@@ -211,6 +211,7 @@ func _exec(args: Array, input: String) -> String:
 			if a[0] == "-l":
 				return "%s may run as root: %s\n" % [user, allowed if allowed else "nothing"]
 			if user != "root" and allowed != "ALL" and " ".join(PackedStringArray(a)) != allowed:
+				skills.add_heat(1)
 				return _err("sudo: %s is not allowed to run that" % user)
 			var old := user
 			var level := sessions.size()
@@ -608,8 +609,11 @@ func complete(line: String) -> String:
 func _login(password: String) -> String:
 	var target := pending
 	pending = {}
+	if skills.heat >= 5:
+		return _err("ssh: connection locked — investigation heat is 5/5. Sleep to cool down.")
 	var users: Dictionary = net.HOSTS[target.host].users
 	if password == "" or str(users.get(target.user, "")) != password:
+		skills.add_heat(1)
 		return _err("Permission denied, please try again.")
 	fs.save()
 	sessions.append([fs, user, cwd, env, host, procs])

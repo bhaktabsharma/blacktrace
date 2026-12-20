@@ -148,7 +148,7 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("usage: whois <ip|host>")
 			var target: String = arg.trim_suffix(".lab")
 			if target == "198.51.100.23" or target == "gw-blackmoor" or target == "freight01":
-				return "OrgName: Blackmoor Freight & Logistics\nCity:    Blackmoor\nNetRange: 10.40.0.0 - 10.40.0.255\nGateway: 10.10.0.254 (gw-blackmoor.lab | netops / bm-router-26)\n"
+				return "OrgName: Blackmoor Freight & Logistics\nCity:    Blackmoor\nNetRange: 10.40.0.0 - 10.40.0.255\nGateway: 10.10.0.254 (gw-blackmoor.lab)\n"
 			if HOSTS.has(target):
 				return "OrgName: %s.lab\nAddress: %s\nStatus:  Active (Authorised Lab)\n" % [target, ", ".join(PackedStringArray(HOSTS[target].ips))]
 			return shell._err("whois: no record for " + arg)
@@ -164,13 +164,16 @@ func run(shell, cmd: String, a: Array) -> String:
 		"decipher":
 			if arg == "":
 				return shell._err("usage: decipher <hash>")
-			if HASHES.has(arg):
+			var cracked := _crack_hash(arg)
+			if cracked != "":
 				shell.skills.gain("forensics", 15)
-				return "Password cracked: %s\n" % HASHES[arg]
+				return "Password cracked: %s\n" % cracked
 			return shell._err("decipher: hash not in dictionary")
 		"exploit":
 			if a.size() < 2:
 				return shell._err("usage: exploit <host> <port>")
+			if shell.skills.heat >= 5:
+				return shell._err("exploit: blocked — investigation heat is critical (5/5). Sleep to cool down.")
 			var h := find(shell.host, a[0])
 			var port := int(a[1])
 			if h == "":
@@ -179,12 +182,22 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("exploit: prerequisite failed — scan %s first (nmap %s)" % [h, h])
 			var banner: String = str(HOSTS[h].ports.get(port, ""))
 			var vuln := VulnDB.match_port(banner, port)
-			if h == "freight01" and port == 21 and not vuln.is_empty():
+			if vuln.is_empty():
+				return shell._err("exploit: target service not vulnerable on port %d" % port)
+			shell.skills.add_heat(1)
+			var files: Dictionary = HOSTS[h].get("files", {})
+			if files.has("/etc/shadow"):
+				var shadow_text: String = str(files["/etc/shadow"][0])
 				compromised[h] = {"level": "leak", "cve": vuln.cve}
 				shell.skills.gain("networking", 20)
 				_save()
-				return "[+] %s (%s) succeeded!\n[+] Leaked /etc/shadow hash for freight: 9f86d081884c7d659a2feaa0c55ad015\n[+] Crack with: decipher 9f86d081884c7d659a2feaa0c55ad015\n" % [vuln.cve, vuln.service]
-			return shell._err("exploit: target service not vulnerable on port %d" % port)
+				return "[+] %s (%s) succeeded!\n[+] Leaked /etc/shadow:\n%s[+] Crack hashes with: decipher <hash>\n" % [vuln.cve, vuln.service, shadow_text]
+			if HOSTS[h].has("pages") and HOSTS[h].pages.has("/backup/app.conf.bak"):
+				compromised[h] = {"level": "leak", "cve": vuln.cve}
+				shell.skills.gain("networking", 15)
+				_save()
+				return "[+] %s (%s) succeeded!\n%s" % [vuln.cve, vuln.service, HOSTS[h].pages["/backup/app.conf.bak"]]
+			return shell._err("exploit: no exploitable payload for %s on port %d" % [h, port])
 		"wget":
 			if arg == "":
 				return shell._err("usage: wget <url>")
@@ -198,13 +211,15 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("wget: " + shell.fs.error)
 			return "Saved '%s' (%d bytes)\n" % [fname, body.length()]
 		"netmap":
-			out = "=== GREY HACK TOPOLOGY MAP ===\n"
-			out += "[10.10.0.0/24 Northbridge] -> blacktrace, gateway, web01, shop01, mail01, win01, gw-blackmoor\n"
-			out += "[10.20.0.0/24 Westhaven]   -> web01 (pivot) -> db01\n"
-			out += "[10.40.0.0/24 Blackmoor]   -> gw-blackmoor (pivot) -> freight01 -> vault01\n\nDiscovered:\n"
+			if found.is_empty():
+				return "No hosts discovered yet. Run: scan 10.10.0.0/24\n"
+			out = "=== DISCOVERED NETWORK MAP ===\n"
 			for name in found:
+				if not HOSTS.has(name):
+					continue
 				var ports: Array = found[name].map(func(p): return int(p))
-				out += "  %-12s %s  ports: %s\n" % [name, ", ".join(PackedStringArray(HOSTS[name].ips)), ports if ports else "not scanned"]
+				var status := " [COMPROMISED]" if compromised.has(name) else ""
+				out += "  %-12s %s  ports: %s%s\n" % [name, ", ".join(PackedStringArray(HOSTS[name].ips)), ports if ports else "not scanned", status]
 		"challenges":
 			for flag in FLAGS:
 				out += "[%s] %s\n" % ["x" if flag in solved else " ", FLAGS[flag]]
@@ -258,3 +273,14 @@ func run(shell, cmd: String, a: Array) -> String:
 					out = Web.page(path) if info.has("app") else info.pages.get(path if path else "/", "404 Not Found\n")
 	_save()
 	return out
+
+func _crack_hash(h: String) -> String:
+	if HASHES.has(h):
+		return HASHES[h]
+	for host_name in HOSTS:
+		var users: Dictionary = HOSTS[host_name].get("users", {})
+		for u in users:
+			var pw: String = str(users[u])
+			if pw.md5_text() == h or pw.sha256_text() == h:
+				return pw
+	return ""

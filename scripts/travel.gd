@@ -365,8 +365,9 @@ func step_off() -> void:
 
 func sleep() -> void:
 	minutes = (floorf(minutes / 1440.0) + 1) * 1440 + 480
+	computer.desktop.shell.skills.add_heat(-2)
 	save()
-	say("You slept until 08:00.")
+	say("You slept until 08:00. Investigation heat cooled.")
 
 func _open_taxi(from_city: String) -> void:
 	var opts := []

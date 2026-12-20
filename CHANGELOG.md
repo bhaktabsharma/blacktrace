@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.0.0-dev] — Phase 2: Bug Fixes
+- Fixed black ceiling blotches by removing the non-seamless normal map from `wall_plaster()` in `scripts/materials.gd`.
+- Fixed dead car collision damage in `scripts/vehicles/car.gd` by comparing real horizontal `velocity` before and after `move_and_slide()`.
+- Added `StaticBody3D` + `CollisionShape3D` to moving traffic cars in `scripts/world/city_builder.gd`.
+- Fixed `whois` password leak (`bm-router-26`) and `netmap` undiscovered host leak in `scripts/os/network.gd`.
+- Wired `skills.add_heat(1)` into failed `sudo`, failed `ssh`, and `exploit` (locking `ssh`/`exploit` at heat 5/5 until sleeping, which cools heat by 2).
+- Removed hardcoded `exploit`/`decipher` outputs (reading host `files`/`pages` and matching host MD5/SHA-256 hashes) and required `freight01` compromise state for contract 10.
+- Added 6 Phase 2 verification checks to `tests/smoke_test.gd`.
+
 ## [Unreleased] — Playable Site & Game Guide
 - Reworked the README with the current campaign, controls, browser instructions, and honest platform/performance notes.
 - Added a responsive BLACKTRACE landing page with an embedded, click-to-load Godot Web build and game guide.

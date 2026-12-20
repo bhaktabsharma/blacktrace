@@ -117,9 +117,15 @@ static func spawn_traffic(city: Node3D, z_min: float, z_max: float) -> Array:
 	for i in 2:
 		var lane := -2.6 if i == 0 else 2.6
 		var dir := 1.0 if i == 0 else -1.0
-		var car := Node3D.new()
+		var car := StaticBody3D.new()
 		car.position = Vector3(lane, 0.0, -8.0 + i * 14.0)
 		car.rotation.y = 0.0 if dir > 0 else PI
+		var col := CollisionShape3D.new()
+		var cbox := BoxShape3D.new()
+		cbox.size = Vector3(1.8, 1.4, 3.6)
+		col.shape = cbox
+		col.position.y = 0.7
+		car.add_child(col)
 		Art.place(car, "car_taxi" if i == 0 else "car_sedan", Vector3.ZERO, Vector3(1.8, 1.4, 3.6))
 		var hl := Materials.emissive(Color(1, 0.96, 0.85), Color(1.0, 0.92, 0.7), 1.8)
 		visual_box(car, Vector3(0.26, 0.14, 0.08), Vector3(-0.55, 0.55, 1.8), hl)

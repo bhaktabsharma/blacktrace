@@ -61,12 +61,9 @@ static func wall_plaster(tint := Color(0.76, 0.74, 0.70)) -> StandardMaterial3D:
 	if _cache.has(key):
 		return _cache[key]
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = _noise_tex(23, 0.12, tint.darkened(0.06), tint.lightened(0.04), 128)
-	mat.normal_enabled = true
-	mat.normal_texture = _normal_tex(23, 0.18, 1.0)
-	mat.normal_scale = 0.35
+	mat.albedo_texture = _noise_tex(23, 0.12, tint.darkened(0.04), tint.lightened(0.03), 128)
 	mat.uv1_scale = Vector3(3, 2, 1)
-	mat.roughness = 0.85
+	mat.roughness = 0.88
 	_cache[key] = mat
 	return mat
 

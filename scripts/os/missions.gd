@@ -119,6 +119,8 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("Client: prove it first (submit the root flag).")
 			if done == 7 and (shell.procs.has(666) or not shell.fs.lookup("/tmp/.cache/run.sh", "root").is_empty()):
 				return shell._err("Client: it is still active.")
+			if done == 9 and not shell.net.compromised.has("freight01"):
+				return shell._err("Client: freight01 has not been breached yet.")
 			money += job.pay
 			rep += job.rep
 			done += 1
