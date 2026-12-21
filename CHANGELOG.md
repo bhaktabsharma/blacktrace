@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.0.0] — Two-Build Pipeline, Trace/Heat, Seeded Networks, Tools & Story Slice
+- **Phase 2 (Fixes):** Removed ceiling blotch normal map (`wall_plaster()`), fixed `car.gd` velocity-based collision damage, added `StaticBody3D` collision to moving traffic, fixed `whois` password leak & `netmap` undiscovered host leak, wired `skills.add_heat()`, and un-hardcoded `exploit`/`decipher`.
+- **Phase 3 (Two-Build Pipeline):** Switched Windows desktop renderer to `forward_plus` while keeping Web on `gl_compatibility`, added `OS.has_feature("web")` preset separation in `scripts/settings.gd` (SSAO/SSR/volumetric fog on Windows High, lightweight Web defaults), and added CI build-size reporting.
+- **Phase 4 (Art Ledger):** Added `ASSETS.md` listing all CC0 KayKit assets and exact Poly Haven / ambientCG / MakeHuman URLs & target paths for manual realistic photo-PBR drop-in (no primitives misrepresented as finished realistic art).
+- **Phase 5 (Hacking Systems):** Added Hacknet-style `TraceSystem` (`trace`, `cleanlogs` + HUD countdown), deterministic `NetworkSeed`, and upgradeable `Tools` (`tools`, `tools upgrade <id>`).
+- **Phase 6 (Story Slice):** Added data-driven `data/missions/act1_slice.json`, `data/dialogue/characters.json`, and `scripts/missions/story_engine.gd` (`story`, `story choose <branch>`) with 3 endings.
+- **Phase 7 (Verification):** Expanded `tests/smoke_test.gd` with trace, cleanup, tools, story branch, seeded network, and two-build feature-tag tests.
+
 ## [5.0.0-dev] — Phase 2: Bug Fixes
 - Fixed black ceiling blotches by removing the non-seamless normal map from `wall_plaster()` in `scripts/materials.gd`.
 - Fixed dead car collision damage in `scripts/vehicles/car.gd` by comparing real horizontal `velocity` before and after `move_and_slide()`.

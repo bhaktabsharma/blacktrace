@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills trace cleanlogs tools story"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -16,11 +16,17 @@ const MAN := {
 const Missions := preload("res://scripts/os/missions.gd")
 const Network := preload("res://scripts/os/network.gd")
 const Skills := preload("res://scripts/os/skills.gd")
+const StoryEngine := preload("res://scripts/missions/story_engine.gd")
+const Tools := preload("res://scripts/os/tools.gd")
+const TraceSystem := preload("res://scripts/network/trace_system.gd")
 
 var fs := VFS.new()
 var net := Network.new()
 var jobs := Missions.new()
 var skills := Skills.new()
+var story := StoryEngine.new()
+var tools := Tools.new()
+var trace := TraceSystem.new()
 var host := "blacktrace"
 var sessions := []
 var pending := {}
@@ -362,6 +368,25 @@ func _exec(args: Array, input: String) -> String:
 			return net.run(self, cmd, a)
 		"skills":
 			return skills.summary() + "\n"
+		"trace":
+			return trace.status() + "\n"
+		"cleanlogs":
+			return trace.cleanup()
+		"tools":
+			if a.size() >= 2 and a[0] == "upgrade":
+				return tools.upgrade(a[1], jobs)
+			return tools.listing()
+		"story":
+			if a.size() >= 2 and a[0] == "choose":
+				return story.choose_branch(a[1], jobs)
+			var out_s := "=== %s ===\n" % str(story.act1.get("title", "Act 1"))
+			for st in story.act1.get("stages", []):
+				out_s += "- [%s] %s\n" % [st.location, st.goal]
+			if story.choice_id != "":
+				out_s += "\nOutcome: %s\n" % story.ending_text
+			else:
+				out_s += "\nBranches: story choose expose_public | academic_review | quiet_mirror\n"
+			return out_s
 		"mail", "report", "reply", "status", "news":
 			return jobs.run(self, cmd, a)
 		"strings":

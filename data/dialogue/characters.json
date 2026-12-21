@@ -1,0 +1,52 @@
+{
+  "maya": {
+    "name": "Maya Rao",
+    "role": "Owner, Northbridge Bakery",
+    "motive": "Protect her customers and keep her shop open.",
+    "secret": "Someone inside her supplier network warned her before the breach.",
+    "lines": [
+      "The portal breach looked small at first, but someone used our backup config to pivot.",
+      "If this reaches a syndicate, I need proof before going public."
+    ]
+  },
+  "sen": {
+    "name": "Dr. Sen",
+    "role": "Forensics Lead, Westhaven University",
+    "motive": "Preserve verifiable evidence for independent review.",
+    "secret": "Quietly consulting on an earlier Ironvale data leak.",
+    "lines": [
+      "Keep hashes intact. Unverified claims collapse in court.",
+      "Bring me the ledger hash and we can publish a full technical report."
+    ]
+  },
+  "kade": {
+    "name": "Mr. Kade",
+    "role": "Security Director, Ironvale Capital",
+    "motive": "Contain reputational damage quietly.",
+    "secret": "Approved the temporary mail relay exception that started the leak.",
+    "lines": [
+      "Ironvale pays well for quiet, thorough audits.",
+      "Make sure you scrub any noise before leaving."
+    ]
+  },
+  "rook": {
+    "name": "Rook",
+    "role": "Broker, Blackmoor",
+    "motive": "Stay ahead of both corporate security and investigators.",
+    "secret": "Tipped off the player about the rogue cryptod process to test their skill.",
+    "lines": [
+      "Check your own machine before trusting anyone else's.",
+      "Vault01 holds more than bakery receipts."
+    ]
+  },
+  "alex": {
+    "name": "Alex Lin",
+    "role": "Independent Researcher, Northbridge Courtyard",
+    "motive": "Keep NetPulse Café off corporate watchlists.",
+    "secret": "Shares bandwidth with an anonymous whistleblowing mirror.",
+    "lines": [
+      "Try scanning from NetPulse Café when your home Heat climbs.",
+      "If you want the quiet route, hand the evidence to me instead."
+    ]
+  }
+}

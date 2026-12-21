@@ -185,6 +185,8 @@ func run(shell, cmd: String, a: Array) -> String:
 			if vuln.is_empty():
 				return shell._err("exploit: target service not vulnerable on port %d" % port)
 			shell.skills.add_heat(1)
+			var trace_dur: float = 45.0 + (int(shell.tools.levels.get("logclean", 1)) - 1) * 15.0
+			shell.trace.start_trace(h, trace_dur)
 			var files: Dictionary = HOSTS[h].get("files", {})
 			if files.has("/etc/shadow"):
 				var shadow_text: String = str(files["/etc/shadow"][0])

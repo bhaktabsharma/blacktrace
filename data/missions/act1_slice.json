@@ -1,0 +1,30 @@
+{
+  "id": "act1_northbridge_breach",
+  "title": "Act 1: Wet Asphalt & Open Backups",
+  "stages": [
+    {"id": "apartment", "location": "Apartment", "goal": "Open your computer and read Maya Rao's mail (mail 1)."},
+    {"id": "street", "location": "Northbridge Street", "goal": "Walk outside along the rainy street to NetPulse Internet Cafe."},
+    {"id": "cafe", "location": "NetPulse Cafe", "goal": "Use a public terminal to scan 10.10.0.0/24 and enum web01."},
+    {"id": "report", "location": "Terminal", "goal": "Submit evidence and choose who receives the Act 1 report."}
+  ],
+  "branches": {
+    "expose_public": {
+      "label": "Give proof to Maya Rao (Public Disclosure)",
+      "rep_delta": 20,
+      "money_delta": 150,
+      "ending": "Whistleblower — The bakery earns public trust; the syndicate puts a trace on you."
+    },
+    "academic_review": {
+      "label": "Give proof to Dr. Sen (Forensic Archive)",
+      "rep_delta": 15,
+      "money_delta": 200,
+      "ending": "Archivist — Evidence enters the Westhaven lab for a formal multi-city case."
+    },
+    "quiet_mirror": {
+      "label": "Give proof to Alex Lin (Anonymous Mirror)",
+      "rep_delta": -5,
+      "money_delta": 300,
+      "ending": "Ghost — The leak appears anonymously; nobody knows you were ever there."
+    }
+  }
+}

@@ -467,6 +467,7 @@ func _process(delta: float) -> void:
 	weather.update_weather(delta, player.global_position, zone != "apartment" and zone != "train")
 	if rumble.playing != (zone == "train" and left > 0.0):
 		rumble.playing = not rumble.playing
+	computer.desktop.shell.trace.tick(delta, computer.desktop.shell.skills)
 	timer += delta
 	if timer > 15.0:
 		timer = 0.0
@@ -483,7 +484,8 @@ func _process(delta: float) -> void:
 		if c.driver != null:
 			car_str = " | %d km/h | Fuel %d%% [E Exit]" % [int(absf(c.speed) * 4.5), int(c.fuel)]
 			break
-	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, ("\n" + message) if message else ""]
+	var tr_str := (" | " + computer.desktop.shell.trace.status()) if computer.desktop.shell.trace.active else ""
+	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, tr_str, ("\n" + message) if message else ""]
 	if show_fps:
 		var mem_mb: float = OS.get_static_memory_usage() / 1048576.0
 		var draws: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
