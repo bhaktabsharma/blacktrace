@@ -2,8 +2,10 @@ name: Build & Test BLACKTRACE
 
 on:
   push:
-    branches: [ main, master, v4-development ]
+    branches: [ main, master, v4-development, "upgrade/**" ]
     tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -19,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate Data & Security Isolation
+        run: python3 tests/validate_data.py
 
       - name: Link Godot Export Templates
         run: |
