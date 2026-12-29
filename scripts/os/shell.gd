@@ -2,7 +2,7 @@ extends RefCounted
 ## Command interpreter for the in-game Linux system.
 
 const VFS := preload("res://scripts/os/vfs.gd")
-const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills trace cleanlogs tools story"
+const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills trace cleanlogs tools story comms irc decrypt_chan spoof opsmap satscan triangulate intercept camfeed ais_track bgp_audit hijack_abort bounty"
 const MAN := {
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
@@ -12,9 +12,13 @@ const MAN := {
 	"ip": "ip a", "ping": "ping host", "scan": "scan host | scan 10.10.0.0/24", "enum": "enum host port",
 	"curl": "curl host/path", "ssh": "ssh user@host", "submit": "submit 'FLAG{...}'",
 	"apt": "apt update | apt list | sudo apt install <pkg>",
-	"systemctl": "systemctl status [svc] | sudo systemctl start|stop <svc>"}
+	"systemctl": "systemctl status [svc] | sudo systemctl start|stop <svc>",
+	"comms": "comms [#channel] | decrypt_chan <#ch> <key> | spoof <#ch> <nick> <msg>",
+	"satscan": "satscan <city> | triangulate <node> | intercept <node> | hijack_abort <target>"}
+const Groups := preload("res://scripts/os/groups.gd")
 const Missions := preload("res://scripts/os/missions.gd")
 const Network := preload("res://scripts/os/network.gd")
+const OpsIntel := preload("res://scripts/os/ops_intel.gd")
 const Skills := preload("res://scripts/os/skills.gd")
 const StoryEngine := preload("res://scripts/missions/story_engine.gd")
 const Tools := preload("res://scripts/os/tools.gd")
@@ -23,6 +27,8 @@ const TraceSystem := preload("res://scripts/network/trace_system.gd")
 var fs := VFS.new()
 var net := Network.new()
 var jobs := Missions.new()
+var groups := Groups.new()
+var ops := OpsIntel.new()
 var skills := Skills.new()
 var story := StoryEngine.new()
 var tools := Tools.new()
@@ -105,7 +111,7 @@ func _tokenize(line: String):
 		elif c == "~" and not started:
 			word = env.HOME
 			started = true
-		elif c == "#" and not started:
+		elif c == "#" and not started and tokens.is_empty():
 			break
 		else:
 			word += c
@@ -366,6 +372,20 @@ func _exec(args: Array, input: String) -> String:
 					procs.erase(pid)
 		"ip", "ifconfig", "ss", "netstat", "arp", "dig", "wget", "ping", "scan", "nmap", "enum", "curl", "netmap", "challenges", "submit", "nslookup", "whois", "traceroute", "searchsploit", "vulndb", "exploit", "decipher":
 			return net.run(self, cmd, a)
+		"opsmap", "satscan", "triangulate", "intercept", "camfeed", "ais_track", "bgp_audit", "hijack_abort", "bounty":
+			return ops.run(self, cmd, a)
+		"comms", "irc":
+			if a.is_empty():
+				return groups.list_channels()
+			return groups.read_channel(a[0])
+		"decrypt_chan":
+			if a.size() < 2:
+				return _err("usage: decrypt_chan <#channel> <key>")
+			return groups.decrypt_channel(a[0], a[1], skills)
+		"spoof":
+			if a.size() < 3:
+				return _err("usage: spoof <#channel> <nick> <message...>")
+			return groups.spoof_message(a[0], a[1], " ".join(PackedStringArray(a.slice(2))), skills)
 		"skills":
 			return skills.summary() + "\n"
 		"trace":

@@ -1,17 +1,21 @@
 extends Node3D
-## Cities, train journey, dynamic GTA-style sky/lighting, clock and world save.
+## Cities, train journey, dynamic sky/lighting, planar reflections, volumetric fog, color grading, and world save.
 
 const Action := preload("res://scripts/action.gd")
 const Art := preload("res://scripts/art.gd")
+const Atmosphere := preload("res://scripts/world/atmosphere.gd")
 const Car := preload("res://scripts/vehicles/car.gd")
 const CityBuilder := preload("res://scripts/world/city_builder.gd")
 const CityLandmarks := preload("res://scripts/world/city_landmarks.gd")
 const Materials := preload("res://scripts/materials.gd")
 const NorthbridgeDistrict := preload("res://scripts/world/northbridge_district.gd")
+const PlanarReflection := preload("res://scripts/world/planar_reflection.gd")
 const Sound := preload("res://scripts/sound.gd")
 const TransportUI := preload("res://scripts/vehicles/transport_ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const Weather := preload("res://scripts/world/weather.gd")
+const WetRoadMat := preload("res://scripts/world/wet_road_mat.gd")
+
 const SAVE := "user://world.json"
 const ZONES := {"apartment": Vector3.ZERO, "northbridge": Vector3(100, 0, 0), "train": Vector3(200, 0, 0), "westhaven": Vector3(300, 0, 0), "ironvale": Vector3(400, 0, 0), "blackmoor": Vector3(500, 0, 0)}
 const NAMES := {"apartment": "Your apartment", "northbridge": "Northbridge", "train": "On the train", "westhaven": "Westhaven", "ironvale": "Ironvale", "blackmoor": "Blackmoor"}
@@ -38,21 +42,25 @@ var city_actors := {}
 var cars_list: Array = []
 var scenery: Array[Node3D] = []
 var street_lights: Array[OmniLight3D] = []
+var light_cones: Array[MeshInstance3D] = []
 var owned := []
 var weather := Weather.new()
 var transport_ui := TransportUI.new()
+var planar_refl := PlanarReflection.new()
+var wet_road_mat: ShaderMaterial
 var rumble := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var beep := AudioStreamPlayer.new()
 var show_fps := false
 var desk_lamp := OmniLight3D.new()
+var _last_mood := ""
 
 func _ready() -> void:
 	var home := get_parent()
 	player = home.get_node("Player")
 	computer = home.get_node("Computer")
 	jobs = computer.desktop.shell.jobs
-	player.phone.bind_systems(jobs, computer.desktop.shell.skills, self)
+	player.phone.bind_systems(jobs, computer.desktop.shell.skills, self, computer.desktop.shell.groups)
 	env = home.find_children("*", "WorldEnvironment", false, false)[0].environment
 	sky_mat = env.sky.sky_material as ProceduralSkyMaterial
 	sun.rotation_degrees = Vector3(-55, 30, 0)
@@ -60,6 +68,10 @@ func _ready() -> void:
 	sun.shadow_bias = 0.03
 	sun.visible = false
 	add_child(sun)
+
+	add_child(planar_refl)
+	wet_road_mat = WetRoadMat.create()
+	planar_refl.register_material(wet_road_mat)
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -89,8 +101,8 @@ func _ready() -> void:
 	_train()
 
 	desk_lamp.position = Vector3(0.6, 1.0, -2.6)
-	desk_lamp.omni_range = 3.2
-	desk_lamp.light_energy = 1.1
+	desk_lamp.omni_range = 3.5
+	desk_lamp.light_energy = 1.2
 	desk_lamp.light_color = Color(1.0, 0.75, 0.42)
 	desk_lamp.shadow_enabled = true
 	desk_lamp.set_meta("cast_shadow", true)
@@ -99,7 +111,7 @@ func _ready() -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.07
 	sphere.height = 0.14
-	sphere.material = Materials.emissive(Color(1, 0.9, 0.7), Color(1.0, 0.78, 0.45), 2.2)
+	sphere.material = Materials.emissive(Color(1, 0.9, 0.7), Color(1.0, 0.78, 0.45), 2.4)
 	bulb.mesh = sphere
 	desk_lamp.add_child(bulb)
 	add_child(desk_lamp)
@@ -181,27 +193,35 @@ func _add_npc(parent: Node3D, pos: Vector3, shirt_color: Color, npc_name: String
 
 func _city(id: String, npc: String, color: Color) -> void:
 	var city := _zone(id)
-	# Asphalt road + sidewalks + lane markings
-	_box_mat(city, Vector3(14, 0.2, 32), Vector3(0, -0.1, 0), Materials.asphalt())
+	# Wet PBR reflective asphalt road + sidewalks + raised granite curbs + lane markings
+	var road_body := _box_mat(city, Vector3(14, 0.2, 32), Vector3(0, -0.1, 0), wet_road_mat)
+	(road_body.get_child(0) as MeshInstance3D).layers = 2
 	for side in [-1, 1]:
 		_box_mat(city, Vector3(5.2, 0.28, 32), Vector3(side * 9.5, -0.06, 0), Materials.sidewalk())
-	var yellow_line := Materials.flat(Color(0.88, 0.72, 0.18), 0.6)
+		_box_mat(city, Vector3(0.24, 0.14, 32), Vector3(side * 7.0, 0.07, 0), Materials.concrete_panel(Color(0.42, 0.44, 0.47)))
+	var yellow_line := Materials.flat(Color(0.88, 0.72, 0.18), 0.5)
 	for dz in range(-14, 16, 4):
-		_visual_box(city, Vector3(0.16, 0.01, 2.0), Vector3(0, 0.01, float(dz)), yellow_line)
-	var white_line := Materials.flat(Color(0.85, 0.85, 0.85), 0.7)
+		_visual_box(city, Vector3(0.16, 0.012, 2.0), Vector3(0, 0.01, float(dz)), yellow_line)
+	var white_line := Materials.flat(Color(0.85, 0.85, 0.85), 0.6)
 	for cx in range(-4, 5, 2):
-		_visual_box(city, Vector3(0.8, 0.01, 2.2), Vector3(float(cx), 0.01, -9.5), white_line)
+		_visual_box(city, Vector3(0.8, 0.012, 2.2), Vector3(float(cx), 0.01, -9.5), white_line)
 
+	# Detailed PBR Buildings + Recessed Lit Curtain-Wall Glass + KayKit Silhouettes
+	var city_idx := CITIES.find(id)
+	var accent: Color = [Color(0.18, 0.82, 0.96), Color(0.25, 0.85, 0.65), Color(0.45, 0.72, 1.0), Color(0.96, 0.42, 0.18)][city_idx]
 	for side in [-1, 1]:
 		for i in 4:
 			if id == "northbridge" and i == 2:
 				continue
-			var height: float = 5.5 + ((i * 3 + side + 1) % 4) * 1.8
-			_box(city, Vector3(4, height, 7.8), Vector3(side * 12, height / 2, -12 + i * 8), color.darkened(i * 0.12)).get_child(0).hide()
-			var model: String = "building_" + "ABCD"[(i + CITIES.find(id)) % 4]
-			Art.place(city, model, Vector3(side * 12, 0, -12 + i * 8), Vector3(7.8, height, 4), -side * PI / 2)
+			var height: float = 6.2 + ((i * 3 + side + 1) % 4) * 2.2
+			var bpos := Vector3(side * 12.2, 0.0, -12 + i * 8)
+			var facade := Materials.brick_facade(color.darkened(i * 0.08)) if (i + city_idx) % 2 == 0 else Materials.concrete_panel(color.darkened(i * 0.08))
+			CityBuilder.detailed_building(city, bpos, Vector3(4.2, height, 7.6), facade, accent, accent)
+			var model: String = "building_" + "ABCD"[(i + city_idx) % 4]
+			Art.place(city, model, Vector3(side * 12.2, 0, -12 + i * 8), Vector3(7.4, height * 0.65, 3.8), -side * PI / 2)
+
 	if id == "northbridge":
-		NorthbridgeDistrict.build(city, buy_coffee, func(): computer.interact(player), talk, _action)
+		NorthbridgeDistrict.build(city, buy_coffee, func(): computer.interact(player), talk, _action, wet_road_mat, planar_refl)
 	else:
 		CityLandmarks.build(id, city, func(): computer.interact(player), _action)
 	city_actors[id] = {
@@ -209,28 +229,48 @@ func _city(id: String, npc: String, color: Color) -> void:
 		"peds": CityBuilder.spawn_pedestrians(city, -13.0, 13.0),
 	}
 	for end in [-16, 16]:
-		_box_mat(city, Vector3(24, 4.2, 0.4), Vector3(0, 2.1, end), Materials.wall_plaster(color.darkened(0.45)))
+		_box_mat(city, Vector3(24, 4.4, 0.4), Vector3(0, 2.2, end), Materials.concrete_panel(color.darkened(0.42)))
 
-	var bulb_mat := Materials.emissive(Color(1.0, 0.95, 0.8), Color(1.0, 0.84, 0.55), 2.5)
+	# Traffic signal at station crossing + volumetric streetlight shafts
+	CityBuilder.add_traffic_light(city, Vector3(-6.8, 0.08, -10.8), 0.0)
+	var bulb_mat := Materials.emissive(Color(1.0, 0.95, 0.8), Color(1.0, 0.84, 0.55), 2.8)
 	for side in [-1, 1]:
 		for z in [-7, 7]:
 			Art.place(city, "streetlight", Vector3(side * 7.2, 0.08, z), Vector3(0.5, 3.6, 1.0), -side * PI / 2)
-			_visual_box(city, Vector3(0.22, 0.1, 0.22), Vector3(side * 6.9, 3.45, z), bulb_mat)
+			_visual_box(city, Vector3(0.24, 0.1, 0.24), Vector3(side * 6.9, 3.45, z), bulb_mat)
 			var sl := OmniLight3D.new()
 			sl.position = Vector3(side * 6.6, 3.3, z)
-			sl.omni_range = 9.0
+			sl.omni_range = 10.0
 			sl.light_energy = 0.0
 			sl.light_color = Color(1.0, 0.82, 0.55)
 			city.add_child(sl)
 			street_lights.append(sl)
+			var cone := Atmosphere.make_light_cone(Color(1.0, 0.84, 0.56), 3.25, 1.45)
+			cone.position = Vector3(side * 6.85, 1.78, z)
+			cone.visible = false
+			city.add_child(cone)
+			light_cones.append(cone)
 		var car_z: float = 9.0 if side > 0 else -5.0
 		_box(city, Vector3(1.8, 1.4, 3.6), Vector3(side * 5.2, 0.7, car_z), color).get_child(0).hide()
 		Art.place(city, "car_taxi" if side > 0 else "car_sedan", Vector3(side * 5.2, 0, car_z), Vector3(1.8, 1.4, 3.6))
 		Art.place(city, "bench", Vector3(side * 8.0, 0.08, -12.5), Vector3(1.6, 0.8, 0.6))
 		Art.place(city, "bush", Vector3(side * 8.8, 0.08, -14.5), Vector3(1.2, 1.0, 1.2))
 
-	_box_mat(city, Vector3(10, 0.2, 4), Vector3(0, 3.8, -13), Materials.metal(Color(0.26, 0.28, 0.32)))
-	_visual_box(city, Vector3(6.8, 0.85, 0.14), Vector3(0, 3.2, -11.05), Materials.metal(Color(0.08, 0.10, 0.14)))
+	# Localized Volumetric FogVolume for atmospheric depth on desktop
+	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		var fv := FogVolume.new()
+		fv.size = Vector3(28.0, 5.5, 32.0)
+		fv.position = Vector3(0.0, 2.2, 0.0)
+		var fmat := FogMaterial.new()
+		fmat.density = 0.014
+		fmat.albedo = accent.lerp(Color(0.55, 0.64, 0.74), 0.78)
+		fv.material = fmat
+		city.add_child(fv)
+
+	# Station Canopy + Neon Route Sign
+	_box_mat(city, Vector3(10.5, 0.22, 4.2), Vector3(0, 3.8, -13), Materials.metal(Color(0.24, 0.27, 0.32)))
+	_visual_box(city, Vector3(7.0, 0.90, 0.16), Vector3(0, 3.2, -11.05), Materials.server_chassis())
+	_visual_box(city, Vector3(6.8, 0.08, 0.18), Vector3(0, 3.68, -11.05), Materials.emissive(accent, accent, 2.2))
 	_sign(city, NAMES[id] + " Station", Vector3(0, 3.2, -10.95), 0.009)
 	var x := -3.0
 	for to in CITIES:
@@ -254,11 +294,13 @@ func _city(id: String, npc: String, color: Color) -> void:
 func _train() -> void:
 	var car := _zone("train")
 	var metal := Materials.metal(Color(0.46, 0.48, 0.52))
-	_box_mat(car, Vector3(3.4, 0.2, 14), Vector3(0, -0.1, 0), Materials.flat(Color(0.16, 0.17, 0.20), 0.8))
+	_box_mat(car, Vector3(3.4, 0.2, 14), Vector3(0, -0.1, 0), Materials.flat(Color(0.16, 0.17, 0.20), 0.75))
 	_box_mat(car, Vector3(3.4, 0.2, 14), Vector3(0, 3.1, 0), metal)
 	for side in [-1.7, 1.7]:
 		_box_mat(car, Vector3(0.2, 1.0, 14), Vector3(side, 0.5, 0), metal)
 		_box_mat(car, Vector3(0.2, 0.8, 14), Vector3(side, 2.6, 0), metal)
+		# Overhead luggage rack + glowing interior light strip
+		_visual_box(car, Vector3(0.35, 0.05, 13.0), Vector3(side * 0.78, 2.25, 0), metal)
 		for z in [-7.0, -3.5, 0.0, 3.5, 7.0]:
 			_box_mat(car, Vector3(0.2, 1.2, 0.3), Vector3(side, 1.6, z), metal)
 		for z in [-4, -1, 2]:
@@ -266,29 +308,23 @@ func _train() -> void:
 			Art.place(car, "armchair", Vector3(side * 0.95, 0, z), Vector3(0.8, 0.9, 0.7))
 	for end in [-7.0, 7.0]:
 		_box_mat(car, Vector3(3.4, 3, 0.2), Vector3(0, 1.5, end), metal)
+	_visual_box(car, Vector3(0.35, 0.04, 11.5), Vector3(0, 2.98, 0), Materials.emissive(Color(0.95, 0.97, 1.0), Color(0.82, 0.92, 1.0), 1.8))
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 2.7, 0)
-	light.omni_range = 11.0
-	light.light_energy = 1.2
+	light.omni_range = 11.5
+	light.light_energy = 1.25
 	light.light_color = Color(1.0, 0.92, 0.8)
 	light.shadow_enabled = true
 	light.set_meta("cast_shadow", true)
 	car.add_child(light)
 	_box_mat(car, Vector3(0.8, 0.05, 0.5), Vector3(-1.1, 0.75, 0.8), Materials.wood_floor())
 	_action(car, Vector3(0.5, 0.35, 0.05), Vector3(-1.1, 0.96, 0.7), Color(0.05, 0.3, 0.35), "Open laptop", func(): computer.interact(player))
-	_visual_box(car, Vector3(0.46, 0.31, 0.01), Vector3(-1.1, 0.96, 0.73), Materials.emissive(Color(0.05, 0.25, 0.3), Color(0.15, 0.7, 0.8), 1.2))
+	_visual_box(car, Vector3(0.46, 0.31, 0.01), Vector3(-1.1, 0.96, 0.73), Materials.emissive(Color(0.05, 0.25, 0.3), Color(0.15, 0.78, 0.92), 1.6))
 	_action(car, Vector3(0.9, 0.08, 0.6), Vector3(1.1, 0.55, 2), Color(0.3, 0.45, 0.7), "Rest until arrival", rest).get_child(0).hide()
 	_action(car, Vector3(1.2, 2.2, 0.2), Vector3(0, 1.1, -6.85), Color(0.1, 0.35, 0.6), "Step off", step_off)
-	_box_mat(car, Vector3(60, 0.2, 60), Vector3(0, -1.2, 0), Materials.flat(Color(0.18, 0.30, 0.15), 0.95))
-	var bark := Materials.flat(Color(0.28, 0.19, 0.12), 0.9)
-	var leaves := Materials.flat(Color(0.12, 0.36, 0.14), 0.85)
+	_box_mat(car, Vector3(60, 0.2, 60), Vector3(0, -1.2, 0), Materials.flat(Color(0.16, 0.28, 0.14), 0.95))
 	for i in 12:
-		var tree := Node3D.new()
-		tree.position = Vector3(-6.5 if i % 2 else 6.5, -1.1, i * 3.0 - 16.0)
-		_visual_box(tree, Vector3(0.45, 2.2, 0.45), Vector3(0, 1.1, 0), bark)
-		_visual_box(tree, Vector3(1.8, 1.6, 1.8), Vector3(0, 2.7, 0), leaves)
-		_visual_box(tree, Vector3(1.2, 1.1, 1.2), Vector3(0, 3.8, 0), leaves)
-		car.add_child(tree)
+		var tree := CityBuilder.add_tree(car, Vector3(-6.5 if i % 2 else 6.5, -1.1, i * 3.0 - 16.0))
 		scenery.append(tree)
 
 func say(text: String) -> void:
@@ -303,6 +339,7 @@ func go(to: String, at: Vector3, yaw: float) -> void:
 		zones[id].visible = active
 		zones[id].process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 	sun.visible = to != "apartment"
+	planar_refl.plane_y = ZONES[to].y
 	player.position = ZONES[to] + at
 	player.velocity = Vector3.ZERO
 	player.rotation.y = yaw
@@ -414,10 +451,10 @@ func buy_coffee() -> void:
 
 func talk(npc: String) -> void:
 	var others := {
-		"Dr. Sen": "Once Maya's work is done, check your mail for mine.",
-		"Mr. Kade": "Ironvale Capital pays well for careful audits.",
-		"Rook": "Blackmoor hears things. Read the news.",
-		"Alex Lin": "I monitor local subnets from the courtyard. Try 'scan 10.10.0.0/24' at NetPulse Cafe.",
+		"Dr. Sen": "Once Maya's work is done, check your mail for mine — and watch the Westhaven lab feeds.",
+		"Mr. Kade": "Ironvale Capital pays well for careful audits. Check bgp-edge01 if routing drifts.",
+		"Rook": "Blackmoor hears things. #nullgate-ops is planning a rail hijack. Check Comms on your computer.",
+		"Alex Lin": "I monitor #harbor-ghost from NetPulse Cafe. Try 'comms' or 'opsmap' on the terminal.",
 	}
 	if others.has(npc):
 		say(npc + ": " + others[npc])
@@ -430,13 +467,18 @@ func _update_atmosphere() -> void:
 	var hour := (int(minutes) % 1440) / 60
 	var night := hour < 6 or hour >= 19
 	var golden := (hour >= 6 and hour < 8) or (hour >= 17 and hour < 19)
+	var raining := weather.state == Weather.State.RAIN and zone != "apartment" and zone != "train"
+	var overcast := weather.state == Weather.State.OVERCAST and zone != "apartment" and zone != "train"
+	var mood := "night" if night else ("rain" if (raining or overcast) else ("golden" if golden else "day"))
+	var refl_sky := Color(0.08, 0.14, 0.24)
 	if night:
-		sky_mat.sky_top_color = Color(0.02, 0.03, 0.07)
-		sky_mat.sky_horizon_color = Color(0.06, 0.09, 0.16)
-		env.fog_light_color = Color(0.05, 0.07, 0.12)
+		sky_mat.sky_top_color = Color(0.02, 0.03, 0.08)
+		sky_mat.sky_horizon_color = Color(0.06, 0.10, 0.18)
+		env.fog_light_color = Color(0.05, 0.08, 0.14)
 		sun.light_color = Color(0.55, 0.68, 0.95)
-		sun.light_energy = 0.22
+		sun.light_energy = 0.24
 		sun.rotation_degrees = Vector3(-35, 40, 0)
+		refl_sky = Color(0.05, 0.09, 0.16)
 	elif golden:
 		sky_mat.sky_top_color = Color(0.20, 0.34, 0.62)
 		sky_mat.sky_horizon_color = Color(0.92, 0.56, 0.34)
@@ -444,6 +486,15 @@ func _update_atmosphere() -> void:
 		sun.light_color = Color(1.0, 0.72, 0.45)
 		sun.light_energy = 0.95
 		sun.rotation_degrees = Vector3(-18 if hour >= 17 else -22, 35, 0)
+		refl_sky = Color(0.42, 0.28, 0.22)
+	elif raining or overcast:
+		sky_mat.sky_top_color = Color(0.16, 0.21, 0.28)
+		sky_mat.sky_horizon_color = Color(0.42, 0.48, 0.56)
+		env.fog_light_color = Color(0.40, 0.46, 0.54)
+		sun.light_color = Color(0.80, 0.86, 0.94)
+		sun.light_energy = 0.65
+		sun.rotation_degrees = Vector3(-48, 30, 0)
+		refl_sky = Color(0.22, 0.26, 0.32)
 	else:
 		sky_mat.sky_top_color = Color(0.14, 0.38, 0.74)
 		sky_mat.sky_horizon_color = Color(0.62, 0.76, 0.90)
@@ -451,9 +502,22 @@ func _update_atmosphere() -> void:
 		sun.light_color = Color(1.0, 0.96, 0.88)
 		sun.light_energy = 1.15
 		sun.rotation_degrees = Vector3(lerpf(-35.0, -70.0, sin(day_frac * PI)), 30, 0)
-	var street_energy := 1.4 if (hour < 6 or hour >= 18) else 0.0
+		refl_sky = Color(0.28, 0.38, 0.50)
+
+	var wetness := 0.92 if raining else (0.68 if overcast else (0.55 if night else 0.42))
+	planar_refl.set_sky_color(refl_sky, wetness)
+
+	var street_on := hour < 6 or hour >= 18 or raining
+	var street_energy := 1.65 if street_on else 0.0
 	for sl in street_lights:
 		sl.light_energy = street_energy
+	for cone in light_cones:
+		cone.visible = street_on
+
+	var heat_lvl: int = int(computer.desktop.shell.skills.heat)
+	if mood != _last_mood:
+		_last_mood = mood
+		Atmosphere.apply_mood(env, mood, heat_lvl)
 
 func _process(delta: float) -> void:
 	minutes += delta
@@ -484,7 +548,7 @@ func _process(delta: float) -> void:
 		if c.driver != null:
 			car_str = " | %d km/h | Fuel %d%% [E Exit]" % [int(absf(c.speed) * 4.5), int(c.fuel)]
 			break
-	var tr_str := (" | " + computer.desktop.shell.trace.status()) if computer.desktop.shell.trace.active else ""
+	var tr_str: String = (" | " + computer.desktop.shell.trace.status()) if computer.desktop.shell.trace.active else ""
 	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, tr_str, ("\n" + message) if message else ""]
 	if show_fps:
 		var mem_mb: float = OS.get_static_memory_usage() / 1048576.0

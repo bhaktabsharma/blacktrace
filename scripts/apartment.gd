@@ -2,11 +2,12 @@ extends Node3D
 
 const Action := preload("res://scripts/action.gd")
 const Art := preload("res://scripts/art.gd")
+const Atmosphere := preload("res://scripts/world/atmosphere.gd")
+const Computer := preload("res://scripts/computer.gd")
 const Materials := preload("res://scripts/materials.gd")
 const Player := preload("res://scripts/player.gd")
 const Settings := preload("res://scripts/settings.gd")
 const Travel := preload("res://scripts/travel.gd")
-const Computer := preload("res://scripts/computer.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 
 var sky_mat := ProceduralSkyMaterial.new()
@@ -17,7 +18,7 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	var sky := Sky.new()
-	sky_mat.sky_top_color = Color(0.16, 0.36, 0.68)
+	sky_mat.sky_top_color = Color(0.14, 0.34, 0.66)
 	sky_mat.sky_horizon_color = Color(0.62, 0.72, 0.84)
 	sky_mat.ground_bottom_color = Color(0.08, 0.09, 0.11)
 	sky_mat.ground_horizon_color = Color(0.35, 0.38, 0.42)
@@ -25,24 +26,15 @@ func _ready() -> void:
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
-	env.glow_enabled = true
-	env.glow_intensity = 0.42
-	env.glow_bloom = 0.12
-	env.glow_hdr_threshold = 0.9
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.55, 0.64, 0.76)
-	env.fog_density = 0.006
-	env.fog_aerial_perspective = 0.6
+	env.ambient_light_energy = 0.48
+	Atmosphere.configure_environment(env)
 	world.environment = env
 	add_child(world)
 
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.4, 2.75, 0.2)
-	lamp.omni_range = 8.5
-	lamp.light_energy = 1.25
+	lamp.position = Vector3(0.4, 2.72, 0.2)
+	lamp.omni_range = 9.0
+	lamp.light_energy = 1.3
 	lamp.light_color = Color(1.0, 0.91, 0.78)
 	lamp.shadow_enabled = true
 	lamp.set_meta("cast_shadow", true)
@@ -50,12 +42,12 @@ func _ready() -> void:
 
 	var ceiling_fixture := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.22
-	cyl.bottom_radius = 0.28
-	cyl.height = 0.08
-	cyl.material = Materials.emissive(Color(1, 0.95, 0.85), Color(1.0, 0.9, 0.72), 1.4)
+	cyl.top_radius = 0.24
+	cyl.bottom_radius = 0.30
+	cyl.height = 0.07
+	cyl.material = Materials.emissive(Color(1, 0.95, 0.85), Color(1.0, 0.9, 0.72), 1.65)
 	ceiling_fixture.mesh = cyl
-	ceiling_fixture.position = Vector3(0.4, 2.96, 0.2)
+	ceiling_fixture.position = Vector3(0.4, 2.95, 0.2)
 	add_child(ceiling_fixture)
 
 	_build_room()
@@ -68,25 +60,32 @@ func _ready() -> void:
 func _build_room() -> void:
 	var floor_mat := Materials.wood_floor()
 	var wall_mat := Materials.wall_plaster(Color(0.75, 0.73, 0.69))
-	var trim_mat := Materials.flat(Color(0.18, 0.17, 0.16), 0.6)
+	var trim_mat := Materials.flat(Color(0.16, 0.15, 0.15), 0.52)
+	var steel_mat := Materials.metal(Color(0.12, 0.14, 0.17))
+
 	_box_mat(Vector3(6, 0.2, 6), Vector3(0, -0.1, 0), floor_mat)
 	_box_mat(Vector3(6, 0.2, 6), Vector3(0, 3.1, 0), Materials.wall_plaster(Color(0.84, 0.84, 0.82)))
 	# East wall (+X), North wall (-Z), South wall (+Z)
 	_box_mat(Vector3(0.2, 3, 6), Vector3(3.1, 1.5, 0), wall_mat)
 	_box_mat(Vector3(6, 3, 0.2), Vector3(0, 1.5, -3.1), wall_mat)
 	_box_mat(Vector3(6, 3, 0.2), Vector3(0, 1.5, 3.1), wall_mat)
-	# West wall (-X) with a real window cutout looking outside
+	# West wall (-X) with recessed window cutout looking outside
 	_box_mat(Vector3(0.2, 1.0, 6), Vector3(-3.1, 0.5, 0), wall_mat)
 	_box_mat(Vector3(0.2, 0.7, 6), Vector3(-3.1, 2.65, 0), wall_mat)
 	_box_mat(Vector3(0.2, 1.3, 2.1), Vector3(-3.1, 1.65, -1.95), wall_mat)
 	_box_mat(Vector3(0.2, 1.3, 2.1), Vector3(-3.1, 1.65, 1.95), wall_mat)
-	# Window frame & subtle glass
-	_box_mat(Vector3(0.12, 0.06, 1.85), Vector3(-3.03, 1.02, 0), trim_mat)
-	_box_mat(Vector3(0.12, 0.06, 1.85), Vector3(-3.03, 2.28, 0), trim_mat)
+
+	# Detailed Window Frame, Sill, Mullion & Glass
+	_box_mat(Vector3(0.22, 0.06, 1.92), Vector3(-2.98, 1.01, 0), trim_mat)
+	_box_mat(Vector3(0.14, 0.06, 1.85), Vector3(-3.03, 2.28, 0), trim_mat)
+	_box_mat(Vector3(0.08, 1.24, 0.06), Vector3(-3.03, 1.65, -0.90), trim_mat)
+	_box_mat(Vector3(0.08, 1.24, 0.06), Vector3(-3.03, 1.65, 0.90), trim_mat)
+	_box_mat(Vector3(0.06, 1.24, 0.04), Vector3(-3.03, 1.65, 0.0), trim_mat)
 	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.6, 0.8, 0.95, 0.16)
+	glass_mat.albedo_color = Color(0.55, 0.78, 0.95, 0.16)
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.roughness = 0.1
+	glass_mat.roughness = 0.06
+	glass_mat.metallic = 0.25
 	var glass := MeshInstance3D.new()
 	var gm := BoxMesh.new()
 	gm.size = Vector3(0.02, 1.24, 1.8)
@@ -94,10 +93,19 @@ func _build_room() -> void:
 	glass.mesh = gm
 	glass.position = Vector3(-3.05, 1.65, 0)
 	add_child(glass)
-	# Baseboards
+
+	# Crown moldings, ceiling beams & baseboards
 	_box_mat(Vector3(0.04, 0.12, 6), Vector3(2.98, 0.06, 0), trim_mat)
 	_box_mat(Vector3(6, 0.12, 0.04), Vector3(0, 0.06, -2.98), trim_mat)
 	_box_mat(Vector3(6, 0.12, 0.04), Vector3(0, 0.06, 2.98), trim_mat)
+	for bz in [-1.8, 0.2, 2.0]:
+		_box_mat(Vector3(5.96, 0.10, 0.14), Vector3(0, 2.95, bz), trim_mat)
+
+	# Wall-mounted Cyber-Ops Investigation Board on North-East Wall (+X near desk)
+	_box_mat(Vector3(0.04, 0.95, 1.5), Vector3(2.97, 1.65, -2.0), Materials.concrete_panel(Color(0.14, 0.16, 0.20)))
+	_box_mat(Vector3(0.05, 1.02, 1.56), Vector3(2.98, 1.65, -2.0), steel_mat)
+	for pin in [Vector3(2.94, 1.85, -2.4), Vector3(2.94, 1.72, -2.05), Vector3(2.94, 1.55, -1.7), Vector3(2.94, 1.45, -2.25)]:
+		_box_mat(Vector3(0.02, 0.05, 0.05), pin, Materials.emissive(Color(0.2, 0.9, 1.0), Color(0.2, 0.95, 1.0), 2.2))
 
 	# Invisible collision proxies for KayKit furniture
 	_box(Vector3(1.4, 0.5, 2.2), Vector3(-2.2, 0.25, 1.6), Color(0.2, 0.3, 0.45)).get_child(0).hide()
@@ -114,37 +122,46 @@ func _build_room() -> void:
 	Art.place(self, "couch", Vector3(2.45, 0, 1.2), Vector3(2.0, 0.85, 0.9), -PI / 2)
 	Art.place(self, "cactus_medium_A", Vector3(-2.6, 0, -2.6), Vector3(0.45, 0.8, 0.45))
 
-	# Upgraded Computer Desk Setup (monitor frame + emissive screen + stand + keyboard + glow)
+	# Detailed Workstation Desk Setup (monitor + bezel + stand + keyboard + mouse + router + coffee mug + bloom)
 	var computer := Computer.new()
 	computer.name = "Computer"
-	_box_mat(Vector3(0.74, 0.48, 0.04), Vector3(0, 1.12, -2.76), Materials.metal(Color(0.08, 0.09, 0.11)), computer)
-	_box_mat(Vector3(0.68, 0.41, 0.01), Vector3(0, 1.12, -2.735), Materials.emissive(Color(0.05, 0.22, 0.28), Color(0.12, 0.65, 0.75), 1.3), computer)
-	_box_mat(Vector3(0.08, 0.14, 0.06), Vector3(0, 0.85, -2.76), Materials.metal(Color(0.12, 0.12, 0.14)), computer)
-	_box_mat(Vector3(0.48, 0.025, 0.17), Vector3(-0.06, 0.81, -2.45), Materials.metal(Color(0.10, 0.11, 0.13)), computer)
-	_box_mat(Vector3(0.07, 0.025, 0.11), Vector3(0.28, 0.81, -2.45), Materials.metal(Color(0.12, 0.12, 0.14)), computer)
+	_box_mat(Vector3(0.76, 0.48, 0.04), Vector3(0, 1.12, -2.76), steel_mat, computer)
+	_box_mat(Vector3(0.68, 0.41, 0.01), Vector3(0, 1.12, -2.735), Materials.emissive(Color(0.05, 0.24, 0.30), Color(0.14, 0.78, 0.92), 1.6), computer)
+	_box_mat(Vector3(0.08, 0.14, 0.06), Vector3(0, 0.85, -2.76), steel_mat, computer)
+	_box_mat(Vector3(0.24, 0.015, 0.16), Vector3(0, 0.79, -2.74), steel_mat, computer)
+	_box_mat(Vector3(0.48, 0.025, 0.17), Vector3(-0.06, 0.81, -2.45), steel_mat, computer)
+	_box_mat(Vector3(0.44, 0.008, 0.02), Vector3(-0.06, 0.826, -2.45), Materials.emissive(Color(0.1, 0.4, 0.5), Color(0.2, 0.85, 0.95), 1.3), computer)
+	_box_mat(Vector3(0.07, 0.025, 0.11), Vector3(0.28, 0.81, -2.45), steel_mat, computer)
+	# Desk router & coffee mug
+	_box_mat(Vector3(0.18, 0.04, 0.12), Vector3(0.55, 0.81, -2.65), Materials.server_chassis(), computer)
+	_box_mat(Vector3(0.04, 0.012, 0.01), Vector3(0.55, 0.815, -2.585), Materials.emissive(Color(0.1, 0.9, 0.4), Color(0.2, 1.0, 0.5), 2.2), computer)
+	_box_mat(Vector3(0.07, 0.09, 0.07), Vector3(-0.46, 0.835, -2.38), Materials.flat(Color(0.75, 0.72, 0.68), 0.3), computer)
 	var screen_glow := OmniLight3D.new()
 	screen_glow.position = Vector3(0, 1.12, -2.55)
-	screen_glow.omni_range = 1.6
-	screen_glow.light_energy = 0.45
-	screen_glow.light_color = Color(0.25, 0.85, 0.95)
+	screen_glow.omni_range = 1.9
+	screen_glow.light_energy = 0.55
+	screen_glow.light_color = Color(0.22, 0.86, 0.98)
 	computer.add_child(screen_glow)
 	add_child(computer)
 
 	# Hardware Tier 1: Dual-Monitor Rig
 	add_child(_hw_tier1)
-	_box_mat(Vector3(0.42, 0.56, 0.04), Vector3(-0.62, 1.14, -2.68), Materials.metal(Color(0.08, 0.09, 0.11)), _hw_body(_hw_tier1))
-	_box_mat(Vector3(0.37, 0.50, 0.01), Vector3(-0.62, 1.14, -2.655), Materials.emissive(Color(0.04, 0.18, 0.14), Color(0.15, 0.82, 0.55), 1.2), _hw_body(_hw_tier1))
+	var t1 := _hw_body(_hw_tier1)
+	_box_mat(Vector3(0.42, 0.56, 0.04), Vector3(-0.62, 1.14, -2.68), steel_mat, t1)
+	_box_mat(Vector3(0.37, 0.50, 0.01), Vector3(-0.62, 1.14, -2.655), Materials.emissive(Color(0.04, 0.22, 0.16), Color(0.16, 0.88, 0.60), 1.5), t1)
+	_box_mat(Vector3(0.06, 0.18, 0.05), Vector3(-0.62, 0.85, -2.70), steel_mat, t1)
 
-	# Hardware Tier 2: Home Security Lab Rack
+	# Hardware Tier 2: Home Security Lab Rack (PBR server chassis + LED arrays)
 	add_child(_hw_tier2)
 	var rack := _hw_body(_hw_tier2)
-	_box_mat(Vector3(0.55, 1.35, 0.55), Vector3(-1.35, 0.675, -2.62), Materials.metal(Color(0.09, 0.10, 0.12)), rack)
+	_box_mat(Vector3(0.55, 1.35, 0.55), Vector3(-1.35, 0.675, -2.62), Materials.server_chassis(), rack)
 	for sy in [0.35, 0.65, 0.95, 1.18]:
-		_box_mat(Vector3(0.06, 0.03, 0.02), Vector3(-1.18, sy, -2.33), Materials.emissive(Color(0.1, 0.8, 0.4), Color(0.2, 0.95, 0.5), 2.0), rack)
+		_box_mat(Vector3(0.08, 0.025, 0.02), Vector3(-1.18, sy, -2.33), Materials.emissive(Color(0.1, 0.85, 0.4), Color(0.2, 1.0, 0.55), 2.4), rack)
+		_box_mat(Vector3(0.03, 0.025, 0.02), Vector3(-1.26, sy, -2.33), Materials.emissive(Color(0.2, 0.7, 1.0), Color(0.25, 0.85, 1.0), 2.0), rack)
 
 	# Interactive Wardrobe, Storage Locker & Couch Sit
 	_interact(Vector3(0.75, 1.85, 0.45), Vector3(-2.65, 0.925, -0.55), Materials.wood_floor(), "Customize character", func(p): p.open_customizer())
-	_interact(Vector3(0.7, 0.5, 0.55), Vector3(2.55, 0.25, -1.9), Materials.metal(Color(0.22, 0.25, 0.30)), "Open storage & profile", func(p): p.open_inventory())
+	_interact(Vector3(0.7, 0.5, 0.55), Vector3(2.55, 0.25, -1.9), Materials.server_chassis(), "Open storage & profile", func(p): p.open_inventory())
 	var couch_seat := _interact(Vector3(0.8, 0.2, 1.6), Vector3(2.4, 0.42, 1.2), Materials.flat(Color(0.2, 0.2, 0.2)), "Sit on couch", func(p): p.sit_at(Vector3(2.25, 0.05, 1.2), PI / 2))
 	couch_seat.get_child(0).hide()
 
@@ -214,7 +231,7 @@ func _add_player() -> void:
 
 	# Subtle top-left controls hint
 	var hint := Label.new()
-	hint.text = "WASD Move | Shift Sprint | C Crouch | Space Jump | V 1st/3rd | I Profile | E Interact | Esc Pause"
+	hint.text = "WASD Move | Shift Sprint | C Crouch | Space Jump | V 1st/3rd | P Phone | I Profile | E Interact | Esc Pause"
 	hint.position = Vector2(16, 14)
 	hint.modulate = Color(0.85, 0.9, 0.96, 0.72)
 	hint.add_theme_font_size_override("font_size", 13)

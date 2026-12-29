@@ -28,16 +28,17 @@ func _seed() -> void:
 	for d in [
 		"C:\\Users", "C:\\Windows", "C:\\Windows\\System32",
 		"C:\\Windows\\System32\\drivers", "C:\\Windows\\System32\\drivers\\etc",
-		"C:\\ProgramData", "C:\\inetpub", "C:\\inetpub\\wwwroot"
+		"C:\\ProgramData", "C:\\ProgramData\\HarborControl", "C:\\inetpub", "C:\\inetpub\\wwwroot"
 	]:
 		_seed_dir(d, "SYSTEM", SYS_ACL.duplicate())
 	for d in ["C:\\Users\\Trace", "C:\\Users\\Trace\\Desktop", "C:\\Users\\Trace\\Documents"]:
 		_seed_dir(d, "Trace", TRACE_ACL.duplicate())
 
 	write("C:\\Users\\Trace\\Desktop\\readme.txt", "Trace", "BLACKTRACE Windows VM\nTry: whoami /priv, ipconfig, netstat -ano, tasklist, reg query HKLM\\SOFTWARE\\Blacktrace, wevtutil qe Security\n")
-	write("C:\\Users\\Trace\\Documents\\notes.txt", "Trace", "Target Windows host notes:\n- Check IIS config under C:\\inetpub\\wwwroot\\web.config\n- Audit scheduled services with: sc query\n")
+	write("C:\\Users\\Trace\\Documents\\notes.txt", "Trace", "Target Windows host notes:\n- Check IIS config under C:\\inetpub\\wwwroot\\web.config\n- Audit scheduled services with: sc query\n- Harbor SCADA config: C:\\ProgramData\\HarborControl\\lockdown.cfg\n")
+	write("C:\\ProgramData\\HarborControl\\lockdown.cfg", "SYSTEM", "SCADA_HOST=scada-win02\nLOCKDOWN_TOKEN=HARBOR-LOCK-26\nFAILSAFE_MODE=MANUAL\n", SYS_ACL.duplicate())
 	write("C:\\inetpub\\wwwroot\\web.config", "Administrators", "<configuration>\n  <appSettings>\n    <add key=\"ApiToken\" value=\"WIN-LAB-2026\" />\n  </appSettings>\n</configuration>\n", ADMIN_ACL.duplicate())
-	write("C:\\Windows\\System32\\drivers\\etc\\hosts", "Administrators", "127.0.0.1 localhost\n10.10.0.60 win01.lab\n", SYS_ACL.duplicate())
+	write("C:\\Windows\\System32\\drivers\\etc\\hosts", "Administrators", "127.0.0.1 localhost\n10.10.0.60 win01.lab\n10.50.0.99 c2-hydra.lab\n", SYS_ACL.duplicate())
 	registry = {
 		"HKLM\\SOFTWARE\\Blacktrace": {"Version": "4.0", "Edition": "Workstation", "Telemetry": "0"},
 		"HKLM\\SYSTEM\\CurrentControlSet\\Services\\WinRM": {"Start": "2 (Auto)", "ImagePath": "C:\\Windows\\System32\\svchost.exe"},
@@ -49,6 +50,7 @@ func _seed() -> void:
 		"4625 | Security | Logon Failure: Administrator from 198.51.100.44",
 		"4688 | Security | Process Created: C:\\Windows\\System32\\cmd.exe",
 		"7045 | System   | Service Installed: UpdaterSvc (C:\\ProgramData\\updater.exe)",
+		"8001 | System   | HarborControl SCADA override alert from 10.50.0.99 (c2-hydra)",
 	]
 
 func _seed_dir(path: String, owner: String, acl: Dictionary) -> void:

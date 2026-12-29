@@ -2,7 +2,7 @@
 
 > **Investigate the breach. Follow the evidence. Decide who deserves the truth.**
 
-BLACKTRACE is a first-person cyber-investigation game set across four connected city districts. Explore, meet clients, and use a simulated Linux and Windows workstation to investigate fictional networks, recover evidence, and complete a 12-contract story campaign.
+BLACKTRACE is a first-person cyber-investigation & tactical hacking game set across four connected city districts. Explore detailed 3D cities with procedural PBR textures, wet-asphalt planar reflections, HDR emissive bloom, volumetric fog, and ACES color grading. Use simulated Linux and Windows workstations alongside a NITE Team 4-inspired Tactical Ops Map and Grey Hack-style terminal exploits to infiltrate hacking groups, intercept hijacking plots, and complete an 18-contract story campaign plus procedural bounties.
 
 **[▶ Play BLACKTRACE in your browser](https://bhaktabsharma.github.io/blacktrace/)** · [Source code](https://github.com/bhaktabsharma/blacktrace)
 
@@ -12,19 +12,19 @@ BLACKTRACE is a first-person cyber-investigation game set across four connected 
 
 ## The case
 
-Start at home with a computer, an inbox, and a lead from the Northbridge Bakery. Read client briefings, investigate a trail of fictional security incidents, and report findings to earn money and reputation. Your choices can affect how people respond. The case moves between four districts, building toward an investigation into stolen freight ledgers.
+Start at home with a computer, an inbox, and a lead from the Northbridge Bakery. Read client briefings, investigate a trail of fictional security incidents, infiltrate encrypted hacking group IRC channels (`#nullgate-ops`, `#spectre-relay`, `#harbor-ghost`), and thwart rail, BGP, and armored-courier hijacking operations across four connected districts.
 
 All hacking, command-line, and operating-system interactions take place inside BLACKTRACE's fictional game simulation. The game does not connect to or test real systems.
 
 ## What you can do
 
-- **Explore four districts:** Northbridge, Westhaven, Ironvale, and Blackmoor, with city streets, landmarks, shops, transit, and places to investigate.
-- **Work through 12 contracts:** Follow leads from a bakery portal audit and server forensics to a multi-step Blackmoor investigation.
-- **Use a simulated Linux workstation:** Navigate a virtual file system, permissions, shell, fictional hosts, and a contained network lab.
-- **Investigate Windows systems:** Use a separate simulated Windows environment with CMD/PowerShell-style tools, registry, event logs, and file permissions.
-- **Collect and interpret evidence:** Review logs, recover deleted files, inspect suspicious samples safely in-game, and connect findings to client reports.
+- **Explore four detailed 3D districts:** Northbridge, Westhaven, Ironvale, and Blackmoor, featuring multi-tiered PBR architecture, wet-road planar reflections, emissive neon bloom, volumetric fog/light shafts, and time-of-day color grading.
+- **Work through 18 contracts + procedural bounties:** Progress from a bakery portal audit and server forensics to intercepting hacking groups planning rail and courier hijackings (`satscan`, `triangulate`, `intercept`, `hijack_abort`, `bounty`).
+- **Tactical Ops Map & Group Comms:** Monitor city subnets (`10.10.0.0/24` – `10.50.0.0/24`), decrypt group chats (`decrypt_chan`), and inject spoofed IRC messages (`spoof`) to misdirect threat actors.
+- **Use a simulated Linux workstation:** Navigate a virtual file system, permissions, shell, `searchsploit`, `exploit`, `decipher`, `trace`, `cleanlogs`, and a 5-subnet network lab.
+- **Investigate Windows systems:** Use a separate simulated Windows environment with CMD/PowerShell-style tools, registry, event logs, SCADA configs, and NTFS ACLs.
 - **Make your way around:** Walk, sprint, crouch, jump, change camera view, ride trains, buses and taxis, or drive a car.
-- **Make it yours:** Save to one of three slots, customize your character, upgrade your workstation, and adjust graphics and accessibility settings.
+- **Make it yours:** Save to one of three slots, customize your character, upgrade your workstation and toolkit, and adjust graphics and accessibility settings.
 
 ## How to play
 

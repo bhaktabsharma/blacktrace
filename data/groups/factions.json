@@ -1,0 +1,57 @@
+{
+  "channels": {
+    "#harbor-ghost": {
+      "faction": "GLASS_HARBOR",
+      "city": "Northbridge / Westhaven",
+      "threat": "Allied Researchers",
+      "key": "",
+      "decrypted": true,
+      "summary": "Independent security researchers tracking anomalous RF bursts and freight diversions.",
+      "messages": [
+        {"time": "08:12", "nick": "A_Lin", "text": "Picking up encrypted bursts from Northbridge relay-nb01 (10.10.0.75). Looks like Nullgate staging."},
+        {"time": "08:19", "nick": "Echo", "text": "Confirmed. Try 'triangulate relay-nb01' and 'intercept relay-nb01' from your terminal."},
+        {"time": "08:27", "nick": "Rook", "text": "Careful around Blackmoor Pier 4 tonight. Nullgate and Spectre_9 are coordinating a double hijack."}
+      ]
+    },
+    "#nullgate-ops": {
+      "faction": "NULLGATE COLLECTIVE",
+      "city": "Blackmoor / Transit Grid",
+      "threat": "CRITICAL — Transit & Rail Hijacking",
+      "key": "NG-RAIL-409",
+      "decrypted": false,
+      "summary": "Cyber-mercenary cell planning OP: IRON RAIL to hijack automated freight train BT-409.",
+      "messages": [
+        {"time": "09:04", "nick": "Vex0r", "text": "Pivot box relay-nb01 is green. Transit subnet 10.50.0.0/24 is exposed through it."},
+        {"time": "09:11", "nick": "Kestrel", "text": "dispatch01 (10.50.0.20) still runs OpenPLC 3.1 on port 502. We can flip switch 4 and hijack cargo train BT-409 into Blackmoor spur."},
+        {"time": "09:18", "nick": "Sable", "text": "Don't talk in clear if trace heat spikes. Keep creds off main chat — shadow hash on dispatch01 is enough for maintenance."},
+        {"time": "09:26", "nick": "Vex0r", "text": "Once BT-409 diverts, c2-hydra (10.50.0.99) takes over scada-win02 at the harbor."}
+      ]
+    },
+    "#spectre-relay": {
+      "faction": "SPECTRE_9",
+      "city": "Ironvale / Capital Exchange",
+      "threat": "HIGH — BGP Hijacking & GPS Spoofing",
+      "key": "SP9-BGP-88",
+      "decrypted": false,
+      "summary": "Zero-day broker syndicate executing BGP prefix hijacks and armored courier GPS spoofing.",
+      "messages": [
+        {"time": "10:02", "nick": "Marrow", "text": "bgp-edge01 (10.10.0.88) is announcing rogue AS66609 for Ironvale telemetry. Traffic routes clean through us."},
+        {"time": "10:09", "nick": "Cipher", "text": "Armored courier COURIER-07 leaves Ironvale at dusk. sdr-tower02 (10.40.0.77:9001) is locked to spoof its GPS toward Blackmoor Pier 4."},
+        {"time": "10:15", "nick": "Marrow", "text": "Keep Kade's old audit logs clean. If someone hits sdr-tower02 or c2-hydra, burn the relay and pivot to scada-win02."}
+      ]
+    },
+    "#ops-alerts": {
+      "faction": "BLACKTRACE INTEL FEED",
+      "city": "All Cities",
+      "threat": "Live Tactical Telemetry",
+      "key": "",
+      "decrypted": true,
+      "summary": "Automated NITE-style signal intelligence, city alerts, and hijack vector telemetry.",
+      "messages": [
+        {"time": "07:55", "nick": "SAT-CORE", "text": "Baseline sweep complete across Northbridge, Westhaven, Ironvale, and Blackmoor."},
+        {"time": "08:30", "nick": "RAIL-MON", "text": "WARNING: Anomalous Modbus traffic flagged near Transit Subnet 10.50.0.0/24 (Train BT-409)."},
+        {"time": "09:40", "nick": "RF-WATCH", "text": "WARNING: High-gain GPS spoofing carrier detected in Blackmoor sector (sdr-tower02)."}
+      ]
+    }
+  }
+}

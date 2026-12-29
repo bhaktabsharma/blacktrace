@@ -1,10 +1,11 @@
 extends Control
-## In-game desktop: Terminal, Files, and Browser applications.
+## In-game desktop: Terminal, Files, Browser, Ops Map, Hacking Group Comms, NetMap, Processes, and Win11 VM.
 
 signal close_requested
 
-const Sound := preload("res://scripts/sound.gd")
+const OpsMapUI := preload("res://scripts/os/ops_map_ui.gd")
 const Shell := preload("res://scripts/os/shell.gd")
+const Sound := preload("res://scripts/sound.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 const WinDesktop := preload("res://scripts/os/windows/win_desktop.gd")
 
@@ -20,10 +21,16 @@ var files_app := HSplitContainer.new()
 var files := ItemList.new()
 var preview := TextEdit.new()
 var monitor_app := TextEdit.new()
+var ops_map_app := OpsMapUI.new()
+var groups_app := VBoxContainer.new()
+var groups_list := ItemList.new()
+var groups_feed := RichTextLabel.new()
+var groups_cmd := LineEdit.new()
 var win_app := WinDesktop.new()
 var here := "/home/trace"
 var recall := 0
 var click := AudioStreamPlayer.new()
+var _cur_chan := "#harbor-ghost"
 
 func _ready() -> void:
 	theme = UITheme.build_theme()
@@ -42,19 +49,29 @@ func _ready() -> void:
 	for c in [self, bg, margin]:
 		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
+	bar.add_theme_constant_override("separation", 6)
 	layout.add_child(bar)
 	var brand := Label.new()
 	brand.text = "BLACKTRACE OS"
 	brand.modulate = Color(0.32, 0.88, 0.96)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(brand)
-	for item in [["Terminal", func(): show_app(true)], ["Files", func(): show_app(false)], ["Browser", show_browser], ["NetMap", func(): _show_monitor("netmap")], ["Processes", func(): _show_monitor("ps")], ["Win11 VM", show_windows], ["Leave [Esc]", func(): close_requested.emit()]]:
+	for item in [
+		["Terminal", func(): show_app(true)],
+		["Files", func(): show_app(false)],
+		["Browser", show_browser],
+		["Ops Map", show_ops_map],
+		["Groups", show_groups],
+		["NetMap", func(): _show_monitor("netmap")],
+		["Processes", func(): _show_monitor("ps")],
+		["Win11 VM", show_windows],
+		["Leave [Esc]", func(): close_requested.emit()],
+	]:
 		var button := Button.new()
 		button.text = item[0]
 		button.pressed.connect(item[1])
 		bar.add_child(button)
-	for app in [terminal_app, files_app, browser_app, monitor_app, win_app]:
+	for app in [terminal_app, files_app, browser_app, ops_map_app, groups_app, monitor_app, win_app]:
 		app.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		layout.add_child(app)
 	monitor_app.editable = false
@@ -62,7 +79,7 @@ func _ready() -> void:
 	output.scroll_following = true
 	output.selection_enabled = true
 	output.add_theme_color_override("default_color", Color(0.84, 0.94, 0.88))
-	output.add_text("BLACKTRACE Linux. Type help, mail, or challenges\n")
+	output.add_text("BLACKTRACE Linux. Type help, mail, opsmap, comms, or challenges\n")
 	terminal_app.add_child(output)
 	var row := HBoxContainer.new()
 	terminal_app.add_child(row)
@@ -85,7 +102,8 @@ func _ready() -> void:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "monospace"])
 	output.add_theme_font_override("normal_font", mono)
-	for control in [prompt, input, preview, monitor_app]:
+	groups_feed.add_theme_font_override("normal_font", mono)
+	for control in [prompt, input, preview, monitor_app, groups_cmd]:
 		control.add_theme_font_override("font", mono)
 	address.text = "shop01/"
 	address.text_submitted.connect(browse)
@@ -95,11 +113,76 @@ func _ready() -> void:
 	page.add_theme_font_override("normal_font", mono)
 	address.add_theme_font_override("font", mono)
 	browser_app.add_child(page)
+
+	ops_map_app.bind_shell(shell)
+	ops_map_app.run_command.connect(func(cmd_str: String):
+		show_app(true)
+		submit(cmd_str)
+	)
+	_build_groups_ui()
 	show_app(true)
 
+func _build_groups_ui() -> void:
+	var split := HSplitContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	groups_app.add_child(split)
+	groups_list.custom_minimum_size.x = 220
+	groups_list.item_selected.connect(func(idx: int):
+		_cur_chan = groups_list.get_item_text(idx).split(" ")[0]
+		_refresh_groups()
+	)
+	split.add_child(groups_list)
+	groups_feed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	groups_feed.selection_enabled = true
+	split.add_child(groups_feed)
+
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 6)
+	groups_app.add_child(bar)
+	groups_cmd.placeholder_text = "Enter key to decrypt selected channel, or 'nick: message' to spoof..."
+	groups_cmd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	groups_cmd.text_submitted.connect(_submit_groups_action)
+	bar.add_child(groups_cmd)
+	var go_btn := Button.new()
+	go_btn.text = "Decrypt / Spoof"
+	go_btn.pressed.connect(func(): _submit_groups_action(groups_cmd.text))
+	bar.add_child(go_btn)
+
+func _submit_groups_action(txt: String) -> void:
+	var clean := txt.strip_edges()
+	if clean == "":
+		return
+	var res := ""
+	if ":" in clean and shell.groups.is_unlocked(_cur_chan):
+		var p := clean.split(":", true, 1)
+		res = shell.groups.spoof_message(_cur_chan, p[0].strip_edges(), p[1].strip_edges(), shell.skills)
+	else:
+		res = shell.groups.decrypt_channel(_cur_chan, clean, shell.skills)
+	groups_cmd.clear()
+	_refresh_groups()
+	groups_feed.append_text("\n" + res)
+
+func _refresh_groups() -> void:
+	groups_list.clear()
+	var keys := shell.groups.channels.keys()
+	for k in keys:
+		var tag := "" if shell.groups.is_unlocked(k) else " [LOCKED]"
+		groups_list.add_item(k + tag)
+	groups_feed.text = shell.groups.read_channel(_cur_chan)
+
 func _hide_all() -> void:
-	for app in [terminal_app, files_app, browser_app, monitor_app, win_app]:
+	for app in [terminal_app, files_app, browser_app, ops_map_app, groups_app, monitor_app, win_app]:
 		app.visible = false
+
+func show_ops_map() -> void:
+	_hide_all()
+	ops_map_app.visible = true
+	ops_map_app.refresh()
+
+func show_groups() -> void:
+	_hide_all()
+	groups_app.visible = true
+	_refresh_groups()
 
 func _show_monitor(cmd: String) -> void:
 	_hide_all()

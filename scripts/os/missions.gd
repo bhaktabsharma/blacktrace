@@ -1,5 +1,5 @@
 extends RefCounted
-## Contracts, client mail, money and reputation.
+## Contracts 1-18 (Grey Hack + NITE Team 4 campaign), client mail, money, and reputation.
 
 const SAVE := "user://missions.json"
 const JOBS := [
@@ -38,14 +38,40 @@ const JOBS := [
 		"answer": "updater.exe", "thanks": "Rogue persistence service removed."},
 	{"subject": "The Syndicate Ledger", "pay": 800, "rep": 30, "needs": "FLAG{syndicate_ledger}",
 		"body": "Dr. Sen: Pivot from freight01 to vault01 (10.40.0.99) and recover /home/vault/ledger.db. Submit the flag and confirm the ledger filename.\n\nAnswer: report 12 <filename>",
-		"answer": "ledger.db", "thanks": "The Blackmoor syndicate is exposed. All cities are safer."}]
+		"answer": "ledger.db", "thanks": "The Blackmoor syndicate is exposed. All cities are safer."},
+	{"subject": "Act 2: Nullgate Signal Intercept", "pay": 550, "rep": 20, "needs": "",
+		"body": "Alex Lin (#harbor-ghost): Nullgate Collective is planning a rail hijack in IRC. Run 'triangulate relay-nb01', 'intercept relay-nb01', and 'decrypt_chan #nullgate-ops NG-RAIL-409'. Read 'comms #nullgate-ops' — which train ID are they hijacking?\n\nAnswer: report 13 <train_id>",
+		"answer": "BT-409", "thanks": "Confirmed. Stop OP: IRON RAIL before BT-409 reaches Blackmoor spur!"},
+	{"subject": "OP: IRON RAIL (Hijack Prevention)", "pay": 700, "rep": 25, "needs": "FLAG{iron_rail_saved}",
+		"body": "Dr. Sen: Pivot via relay-nb01 (opsec / ng-relay-26), scan 10.50.0.0/24, nmap & exploit dispatch01 port 502, then run 'hijack_abort BT-409'. Which Modbus switch number did Nullgate flip?\n\nAnswer: report 14 <switch_num>",
+		"answer": "4", "thanks": "Switch 4 restored! Cargo Train BT-409 is back on the main line."},
+	{"subject": "Ironvale BGP Route Hijack", "pay": 650, "rep": 25, "needs": "FLAG{bgp_hijack_stopped}",
+		"body": "Mr. Kade: SPECTRE_9 hijacked our exchange routing! Run 'bgp_audit', 'nmap bgp-edge01', 'exploit bgp-edge01 179', and 'decrypt_chan #spectre-relay SP9-BGP-88'. Which rogue ASN was announced?\n\nAnswer: report 15 <asn>",
+		"answer": "AS66609", "thanks": "AS66609 filtered. Check #spectre-relay — they're targeting an armored courier next!"},
+	{"subject": "Armored Courier GPS Spoof", "pay": 750, "rep": 25, "needs": "FLAG{courier_gps_restored}",
+		"body": "Rook: SPECTRE_9 is spoofing COURIER-07 from Blackmoor. Run 'satscan blackmoor', 'camfeed blackmoor', pivot via gw-blackmoor, nmap & exploit sdr-tower02 port 9001, then run 'hijack_abort COURIER-07'. What C2 IP controls the spoofer?\n\nAnswer: report 16 <ip>",
+		"answer": "10.50.0.99", "thanks": "Courier GPS lock restored. Time to hit their joint C2."},
+	{"subject": "Infiltrate & Counter-Hijack C2", "pay": 850, "rep": 30, "needs": "FLAG{hydra_c2_owned}",
+		"body": "Alex Lin: Forge a misdirection packet into #nullgate-ops ('spoof #nullgate-ops Kestrel abort'), pivot to 10.50.0.0/24, nmap & exploit c2-hydra port 443, and read their heist plan. Which Windows SCADA host is their final fallback?\n\nAnswer: report 17 <host>",
+		"answer": "scada-win02", "thanks": "HydraC2 neutralized. One final lock in the Harbor Windows VM."},
+	{"subject": "Act 3 Finale: Blackmoor Harbor Lockdown", "pay": 1200, "rep": 40, "needs": "",
+		"body": "Dr. Sen & Maya Rao: Open Win11 VM and inspect C:\\ProgramData\\HarborControl\\lockdown.cfg, then run 'hijack_abort HARBOR-SCADA' and 'story choose <branch>'. Submit the Harbor override token to close the case.\n\nAnswer: report 18 <token>",
+		"answer": "HARBOR-LOCK-26", "thanks": "All syndicate hijackings thwarted across all four cities. BLACKTRACE complete!"}
+]
 
 var money := 200
 var rep := 0
 var done := 0
 var choice := 0
 var day := 1
-const NEWS := ["Northbridge shops report a wave of phishing mail.", "Ironvale Capital announces a security review.", "Westhaven University opens a forensics lab.", "Blackmoor freight delayed by a systems outage."]
+const NEWS := [
+	"Northbridge shops report a wave of phishing mail.",
+	"Ironvale Capital announces a security review.",
+	"Westhaven University opens a forensics lab.",
+	"Blackmoor freight delayed by a systems outage.",
+	"Transit Authority warns of anomalous RF bursts near rail corridors.",
+	"Joint taskforce credits anonymous cyber-investigator for thwarting hijackings."
+]
 
 func _init() -> void:
 	if FileAccess.file_exists(SAVE):
@@ -66,7 +92,7 @@ func hud() -> String:
 	if done < JOBS.size():
 		goal = "Contract %d: %s" % [done + 1, JOBS[done].subject]
 	elif choice:
-		goal = "All contracts complete"
+		goal = "All 18 contracts complete (Try 'bounty')"
 	return "$%d | Reputation %d | %s" % [money, rep, goal]
 
 func inbox() -> Array:
@@ -121,6 +147,12 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("Client: it is still active.")
 			if done == 9 and not shell.net.compromised.has("freight01"):
 				return shell._err("Client: freight01 has not been breached yet.")
+			if done == 13 and "BT-409" not in shell.ops.aborted_hijacks:
+				return shell._err("Client: run 'hijack_abort BT-409' first.")
+			if done == 15 and "COURIER-07" not in shell.ops.aborted_hijacks:
+				return shell._err("Client: run 'hijack_abort COURIER-07' first.")
+			if done == 17 and "HARBOR-SCADA" not in shell.ops.aborted_hijacks:
+				return shell._err("Client: run 'hijack_abort HARBOR-SCADA' first.")
 			money += job.pay
 			rep += job.rep
 			done += 1

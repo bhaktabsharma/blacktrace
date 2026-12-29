@@ -1,7 +1,7 @@
 extends RefCounted
 ## Persistent graphics, camera, and audio settings with feature-tag separation:
-## Windows (Forward+): Low / Medium / High tuned for i5-1240P + GTX 1650 4 GB.
-## Web (Compatibility / WebGL 2): Lightweight defaults targeting >= 30 FPS & < 80 MB.
+## Windows (Mobile / Forward+): Low / Medium / High tuned for realistic visuals.
+## Web (Compatibility / WebGL 2): Balanced defaults with bloom, color grading, fog, and optional planar reflections.
 
 const PATH := "user://settings.json"
 
@@ -12,7 +12,7 @@ static func is_web() -> bool:
 
 static func load_data() -> Dictionary:
 	var data := {
-		"quality": Quality.LOW if is_web() else Quality.MEDIUM,
+		"quality": Quality.MEDIUM,
 		"fov": 78.0,
 		"sensitivity": 0.0022,
 		"mute": false,
@@ -51,21 +51,25 @@ static func preset_config(quality: int, web_build: bool) -> Dictionary:
 			"ssao": false,
 			"ssr": false,
 			"volumetric_fog": false,
-			"draw_dist": 95.0,
+			"planar_reflections": quality >= Quality.MEDIUM,
+			"color_grading": true,
+			"draw_dist": 120.0 if quality >= Quality.MEDIUM else 95.0,
 		}
 	match clampi(quality, Quality.LOW, Quality.HIGH):
 		Quality.LOW:
 			return {
-				"scale": 0.75,
+				"scale": 0.8,
 				"msaa": Viewport.MSAA_DISABLED,
 				"fxaa": false,
 				"shadows": false,
 				"glow": false,
-				"fog": false,
+				"fog": true,
 				"ssao": false,
 				"ssr": false,
 				"volumetric_fog": false,
-				"draw_dist": 90.0,
+				"planar_reflections": false,
+				"color_grading": true,
+				"draw_dist": 100.0,
 			}
 		Quality.HIGH:
 			return {
@@ -78,7 +82,9 @@ static func preset_config(quality: int, web_build: bool) -> Dictionary:
 				"ssao": true,
 				"ssr": true,
 				"volumetric_fog": true,
-				"draw_dist": 220.0,
+				"planar_reflections": true,
+				"color_grading": true,
+				"draw_dist": 240.0,
 			}
 		_:
 			return {
@@ -90,8 +96,10 @@ static func preset_config(quality: int, web_build: bool) -> Dictionary:
 				"fog": true,
 				"ssao": true,
 				"ssr": false,
-				"volumetric_fog": false,
-				"draw_dist": 135.0,
+				"volumetric_fog": true,
+				"planar_reflections": true,
+				"color_grading": true,
+				"draw_dist": 155.0,
 			}
 
 static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
@@ -120,6 +128,12 @@ static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
 			we.environment.ssao_enabled = bool(cfg.ssao)
 			we.environment.ssr_enabled = bool(cfg.ssr)
 			we.environment.volumetric_fog_enabled = bool(cfg.volumetric_fog)
+			we.environment.adjustment_enabled = bool(cfg.color_grading)
+	for pr in vp.find_children("*", "Node3D", true, false):
+		if pr.has_method("register_material") and pr.has_method("set_enabled"):
+			pr.set_enabled(bool(cfg.planar_reflections), 0.5 if q < Quality.HIGH else 0.65)
 	for cam in vp.find_children("*", "Camera3D", true, false):
+		if cam.get_parent() is SubViewport:
+			continue
 		cam.far = float(cfg.draw_dist)
 	return data
