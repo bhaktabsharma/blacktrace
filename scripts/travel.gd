@@ -530,6 +530,8 @@ func _update_atmosphere() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if night else Environment.AMBIENT_SOURCE_BG
 	env.ambient_light_color = Color(0.46, 0.48, 0.55)
 	env.ambient_light_energy = 3.0 if night else 1.0
+	wet_road_mat.set_shader_parameter("dry_asphalt", Color(0.24, 0.25, 0.28) if night else Color(0.11, 0.12, 0.14))
+	wet_road_mat.set_shader_parameter("wet_asphalt", Color(0.12, 0.13, 0.16) if night else Color(0.04, 0.045, 0.055))
 	var wetness := maxf(weather.wetness, 0.25) if night else weather.wetness
 	planar_refl.set_sky_color(refl_sky, wetness)
 
