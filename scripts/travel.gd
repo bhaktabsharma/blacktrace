@@ -526,6 +526,10 @@ func _update_atmosphere() -> void:
 		sun.rotation_degrees = Vector3(lerpf(-35.0, -70.0, sin(day_frac * PI)), 30, 0)
 		refl_sky = Color(0.28, 0.38, 0.50)
 
+	# Night: a flat cool fill, because the dark sky alone leaves roads and walls unreadable.
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if night else Environment.AMBIENT_SOURCE_BG
+	env.ambient_light_color = Color(0.46, 0.48, 0.55)
+	env.ambient_light_energy = 3.0 if night else 1.0
 	var wetness := maxf(weather.wetness, 0.25) if night else weather.wetness
 	planar_refl.set_sky_color(refl_sky, wetness)
 

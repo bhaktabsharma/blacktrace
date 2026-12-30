@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Night: added a cool ambient fill so buildings and streets are readable.
 - Create the station FogVolume only on Forward+ (stops the OpenGL fog shader error).
 - Landing page no longer advertises volumetric fog.
 
