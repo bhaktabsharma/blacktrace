@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Create the station FogVolume only on Forward+ (stops the OpenGL fog shader error).
+- Landing page no longer advertises volumetric fog.
+
+## Unreleased
 - Renderer guard: SSAO, SSR and volumetric fog are only enabled on Forward+.
 - F3 readout adds frame time, objects, triangles, VRAM and renderer.
 - Medium reflections redraw every second frame; sun shadow range is set per preset.

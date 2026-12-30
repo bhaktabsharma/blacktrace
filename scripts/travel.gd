@@ -273,7 +273,7 @@ func _city(id: String, npc: String, color: Color) -> void:
 		Art.place(city, "bush", Vector3(side * 8.8, 0.08, -14.5), Vector3(1.2, 1.0, 1.2))
 
 	# Localized Volumetric FogVolume for atmospheric depth on desktop
-	if not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
 		var fv := FogVolume.new()
 		fv.size = Vector3(28.0, 5.5, 32.0)
 		fv.position = Vector3(0.0, 2.2, 0.0)
