@@ -58,7 +58,8 @@ static func build(id: String, city: Node3D, open_pc_fn: Callable, action_fn: Cal
 			CityBuilder.visual_cyl(city, 0.65, 1.05, 15.0, Vector3(10.5, 7.5, 8.0), Materials.concrete_panel(Color(0.22, 0.22, 0.24)))
 			CityBuilder.visual_cyl(city, 1.15, 1.15, 0.18, Vector3(10.5, 13.8, 8.0), Materials.metal(Color(0.3, 0.3, 0.34)))
 			CityBuilder.visual_box(city, Vector3(0.42, 0.42, 0.42), Vector3(10.5, 15.2, 8.0), Materials.emissive(Color(0.95, 0.1, 0.1), Color(1.0, 0.18, 0.15), 2.8))
-			CityBuilder.sign3d(city, "Blackmoor Freight Yard", Vector3(-8.5, 5.5, 0.5), 0.008)
+			CityBuilder.sign3d(city, "Blackmoor Freight Yard", Vector3(-6.4, 7.4, 0.5), 0.008)
+			city.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			# Harbor Freight Dispatch Dead-Drop Terminal
 			CityBuilder.visual_box(city, Vector3(0.85, 1.2, 0.55), Vector3(-7.4, 0.65, -2.2), Materials.server_chassis())
 			CityBuilder.visual_box(city, Vector3(0.58, 0.36, 0.02), Vector3(-7.4, 1.02, -1.91), Materials.emissive(Color(0.28, 0.12, 0.05), Color(1.0, 0.48, 0.15), 1.9))

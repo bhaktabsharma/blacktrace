@@ -10,6 +10,11 @@ BLACKTRACE is a first-person cyber-investigation & tactical hacking game set acr
 ![Platforms](https://img.shields.io/badge/Play-Web%20%7C%20Windows-43d9bd)
 ![Genre](https://img.shields.io/badge/Genre-Cyber%20investigation-9b8cff)
 
+## New in this upgrade
+- Terminal: `hint`, `grades`, `recon`, `netdrill`, `dig`, `crt`, `sort`, `uniq -c`, `cut`.
+- Ops Map has a Net Map view. Cities have weather, traffic lights and reacting crowds.
+- Running `tests/smoke_test.gd` wipes saves, so it needs `CI=1`.
+
 ## The case
 
 Start at home with a computer, an inbox, and a lead from the Northbridge Bakery. Read client briefings, investigate a trail of fictional security incidents, infiltrate encrypted hacking group IRC channels (`#nullgate-ops`, `#spectre-relay`, `#harbor-ghost`), and thwart rail, BGP, and armored-courier hijacking operations across four connected districts.

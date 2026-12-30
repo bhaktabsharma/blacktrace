@@ -15,7 +15,7 @@
 - `Mobile` renderer (`project.godot`) for low VRAM/bandwidth overhead.
 - Zone visibility culling (`zones[id].visible = id == to` in `scripts/travel.gd`).
 - Procedural cached textures (`scripts/materials.gd`, 128×128–256×256) to avoid VRAM bloat.
-- Scalable presets (`Low (iGPU)` 0.75× scale, `Medium` FXAA + shadows, `High` 2× MSAA).
+- Scalable presets (`Low (iGPU)` 0.8× scale, `Medium` FXAA + shadows, `High` 2× MSAA).
 
 ## Planned Optimizations (Milestone 11)
 - Scene streaming & chunk unloading for multi-neighborhood cities (never render entire city at once).

@@ -26,6 +26,13 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, body
 	body.add_child(col)
 	return body
 
+## Small props stop drawing at distance; large geometry always draws.
+static func _cull_by_size(m: GeometryInstance3D, longest: float) -> void:
+	if longest < 1.0:
+		m.visibility_range_end = 45.0
+	elif longest < 3.0:
+		m.visibility_range_end = 90.0
+
 static func visual_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> void:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
@@ -33,6 +40,7 @@ static func visual_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Materia
 	b.material = mat
 	m.mesh = b
 	m.position = pos
+	_cull_by_size(m, maxf(size.x, maxf(size.y, size.z)))
 	parent.add_child(m)
 
 static func visual_cyl(parent: Node3D, r_top: float, r_bot: float, h: float, pos: Vector3, mat: Material) -> void:
@@ -45,6 +53,7 @@ static func visual_cyl(parent: Node3D, r_top: float, r_bot: float, h: float, pos
 	c.material = mat
 	m.mesh = c
 	m.position = pos
+	_cull_by_size(m, maxf(h, 2.0 * maxf(r_top, r_bot)))
 	parent.add_child(m)
 
 static func sign3d(parent: Node3D, text: String, pos: Vector3, scale_m := 0.01, col := Color(0.92, 0.96, 1.0)) -> void:
@@ -63,14 +72,89 @@ static func detailed_building(parent: Node3D, pos: Vector3, size: Vector3, facad
 	parent.add_child(root)
 	# Core structural body + recessed PBR glass facade band + cornice + rooftop HVAC + antenna
 	box(root, size, Vector3(0, size.y * 0.5, 0), facade_mat)
-	var glass := Materials.glass_curtain(Color(0.06, 0.12, 0.18), window_glow, 0.75)
+	var glass := _window(Materials.glass_curtain(Color(0.06, 0.12, 0.18), window_glow, 0.75))
 	visual_box(root, Vector3(size.x + 0.08, maxf(size.y - 1.4, 1.5), size.z * 0.86), Vector3(0, size.y * 0.52, 0), glass)
 	visual_box(root, Vector3(size.x + 0.25, 0.22, size.z + 0.25), Vector3(0, size.y + 0.08, 0), Materials.concrete_panel(Color(0.28, 0.30, 0.34)))
 	visual_box(root, Vector3(size.x * 0.4, 0.7, size.z * 0.35), Vector3(0, size.y + 0.45, 0), Materials.server_chassis())
 	visual_cyl(root, 0.03, 0.05, 1.8, Vector3(size.x * 0.25, size.y + 1.0, -size.z * 0.2), Materials.metal(Color(0.4, 0.44, 0.48)))
 	visual_box(root, Vector3(size.x + 0.14, 0.14, size.z + 0.14), Vector3(0, 2.2, 0), Materials.emissive(accent, accent, 1.5))
+	facade_detail(root, size, window_glow)
 
-static func add_traffic_light(parent: Node3D, pos: Vector3, yaw := 0.0) -> void:
+## Floor ledges and end-wall windows, one draw call per material.
+static func facade_detail(root: Node3D, size: Vector3, glow: Color) -> void:
+	var ledges: Array[Transform3D] = []
+	var lit: Array[Transform3D] = []
+	var dark: Array[Transform3D] = []
+	var cols := maxi(1, int(size.x / 1.4))
+	for f in int((size.y - 3.2) / 1.6):
+		var y := 3.2 + f * 1.6
+		ledges.append(Transform3D(Basis.from_scale(Vector3(size.x + 0.3, 0.08, size.z + 0.3)), Vector3(0, y - 0.7, 0)))
+		for c in cols:
+			for side in [-1, 1]:
+				var at := Vector3((c - (cols - 1) * 0.5) * 1.3, y, side * (size.z * 0.5 + 0.02))
+				var pane := Transform3D(Basis.from_scale(Vector3(0.8, 0.95, 0.06)), at)
+				if (f * 7 + c * 3 + side + 1) % 4 == 0:
+					lit.append(pane)
+				else:
+					dark.append(pane)
+	_batch(root, ledges, Materials.concrete_panel(Color(0.22, 0.24, 0.28)))
+	_batch(root, lit, _window(Materials.emissive(glow, glow, 0.6)))
+	_batch(root, dark, Materials.flat(Color(0.05, 0.08, 0.12), 0.15))
+
+## Window materials and their night-time brightness.
+static var _windows := {}
+
+static func _window(mat: StandardMaterial3D) -> StandardMaterial3D:
+	if not _windows.has(mat):
+		_windows[mat] = mat.emission_energy_multiplier
+	return mat
+
+static func set_window_glow(factor: float) -> void:
+	for mat: StandardMaterial3D in _windows:
+		mat.emission_energy_multiplier = _windows[mat] * factor
+
+## Distant blocks beyond an end wall: batched, with no collision.
+static func skyline(parent: Node3D, side: float, tint: Color) -> void:
+	var towers: Array[Transform3D] = []
+	var lit: Array[Transform3D] = []
+	for i in 22:
+		var h := 7.0 + float((i * 37) % 17)
+		var back := i >= 11
+		var at := Vector3(-40.0 + (i % 11) * 8.0 + (4.0 if back else 0.0), h * 0.5, side * (30.0 + (16.0 if back else 0.0) + float((i * 13) % 5)))
+		towers.append(Transform3D(Basis.from_scale(Vector3(5.5, h, 5.0)), at))
+		for f in int(h / 2.5):
+			if (i + f) % 3 == 0:
+				lit.append(Transform3D(Basis.from_scale(Vector3(4.2, 0.4, 0.05)), Vector3(at.x, 1.8 + f * 2.5, at.z - side * 2.55)))
+	var ground: Array[Transform3D] = [Transform3D(Basis.from_scale(Vector3(90, 0.1, 40)), Vector3(0, -0.07, side * 36.0))]
+	_batch(parent, ground, Materials.flat(Color(0.12, 0.13, 0.14), 0.95))
+	_batch(parent, towers, Materials.flat(tint.lerp(Color(0.3, 0.32, 0.36), 0.7), 0.9))
+	_batch(parent, lit, _window(Materials.emissive(Color(0.3, 0.27, 0.22), Color(1.0, 0.75, 0.45), 0.8)))
+
+static func _batch(root: Node3D, xforms: Array[Transform3D], mat: Material) -> void:
+	if xforms.is_empty():
+		return
+	var cube := BoxMesh.new()
+	cube.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cube
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = mm
+	node.visibility_range_end = 90.0
+	root.add_child(node)
+
+const SIGNAL_Z := -10.75
+
+## Lamp index that is lit: 2 green (8 s), 1 amber (2 s), 0 red (6 s).
+static func signal_phase(time: float) -> int:
+	var t := fposmod(time, 16.0)
+	return 2 if t < 8.0 else (1 if t < 10.0 else 0)
+
+## Returns the lamps in the order red, amber, green.
+static func add_traffic_light(parent: Node3D, pos: Vector3, yaw := 0.0) -> Array:
 	var tl := Node3D.new()
 	tl.position = pos
 	tl.rotation.y = yaw
@@ -81,6 +165,7 @@ static func add_traffic_light(parent: Node3D, pos: Vector3, yaw := 0.0) -> void:
 	visual_box(tl, Vector3(0.12, 0.12, 0.26), Vector3(2.1, 4.18, 0), Materials.emissive(Color(1, 0.15, 0.1), Color(1.0, 0.18, 0.12), 2.4))
 	visual_box(tl, Vector3(0.12, 0.12, 0.26), Vector3(2.1, 4.0, 0), Materials.emissive(Color(1, 0.65, 0.1), Color(1.0, 0.68, 0.12), 1.4))
 	visual_box(tl, Vector3(0.12, 0.12, 0.26), Vector3(2.1, 3.82, 0), Materials.emissive(Color(0.1, 0.9, 0.35), Color(0.15, 0.95, 0.4), 2.2))
+	return tl.get_children().slice(-3)
 	parent.add_child(tl)
 
 static func add_bollard(parent: Node3D, pos: Vector3) -> void:
@@ -199,28 +284,43 @@ static func spawn_traffic(city: Node3D, z_min: float, z_max: float) -> Array:
 static func spawn_pedestrians(city: Node3D, z_min: float, z_max: float) -> Array:
 	var peds := []
 	var colors := [Color(0.25, 0.45, 0.62), Color(0.58, 0.32, 0.34), Color(0.32, 0.52, 0.38)]
-	for i in 3:
+	for i in 6:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var ped := Node3D.new()
-		ped.position = Vector3(side * 8.2, 0.93, -10.0 + i * 9.0)
+		ped.position = Vector3(side * 8.2, 0.93, z_min + 2.0 + i * (z_max - z_min - 4.0) / 5.0)
 		var dir := 1.0 if i % 2 == 0 else -1.0
 		ped.rotation.y = 0.0 if dir > 0 else PI
-		add_npc_body(ped, colors[i])
+		add_npc_body(ped, colors[i % 3])
 		city.add_child(ped)
-		peds.append({"node": ped, "dir": dir, "speed": 1.3 + i * 0.15, "min": z_min, "max": z_max})
+		peds.append({"node": ped, "dir": dir, "speed": 1.3 + (i % 3) * 0.15, "min": z_min, "max": z_max})
 	return peds
 
-static func tick_actors(cars: Array, peds: Array, delta: float) -> void:
+static func crowd_size(total: int, night: bool, wet: bool, storm: bool) -> int:
+	var share := 0.25 if storm else (0.35 if night else (0.5 if wet else 1.0))
+	return mini(total, maxi(1, ceili(total * share)))
+
+## Cars slow and walkers hurry in rain. Walkers leave or return only at street ends.
+static func tick_actors(cars: Array, peds: Array, delta: float, night := false, wet := false, storm := false, go := true) -> void:
 	for c in cars:
 		var n: Node3D = c.node
-		n.position.z += c.dir * c.speed * delta
+		var step: float = c.speed * (0.7 if wet else 1.0) * delta
+		if not go:
+			var stop: float = SIGNAL_Z - c.dir * 2.0
+			var ahead: float = (stop - n.position.z) * c.dir
+			if ahead > -0.01 and ahead < 3.0:
+				step = minf(step * maxf(ahead / 3.0, 0.15), maxf(ahead, 0.0))
+		n.position.z += c.dir * step
 		if n.position.z > c.max:
 			n.position.z = c.min
 		elif n.position.z < c.min:
 			n.position.z = c.max
-	for p in peds:
+	var outside := crowd_size(peds.size(), night, wet, storm)
+	for i in peds.size():
+		var p: Dictionary = peds[i]
 		var n: Node3D = p.node
-		n.position.z += p.dir * p.speed * delta
+		n.position.z += p.dir * p.speed * (1.5 if wet else 1.0) * delta
 		if n.position.z > p.max or n.position.z < p.min:
+			n.position.z = clampf(n.position.z, p.min, p.max)
 			p.dir *= -1.0
 			n.rotation.y = 0.0 if p.dir > 0 else PI
+			n.visible = i < outside

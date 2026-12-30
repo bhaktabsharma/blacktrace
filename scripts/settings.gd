@@ -3,6 +3,7 @@ extends RefCounted
 ## Windows (Mobile / Forward+): Low / Medium / High tuned for realistic visuals.
 ## Web (Compatibility / WebGL 2): Balanced defaults with bloom, color grading, fog, and optional planar reflections.
 
+const Caps := preload("res://scripts/graphics/graphics_caps.gd")
 const PATH := "user://settings.json"
 
 enum Quality { LOW = 0, MEDIUM = 1, HIGH = 2 }
@@ -107,7 +108,7 @@ static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
 		data = load_data()
 	var vp := tree.root
 	var q := int(data.get("quality", Quality.MEDIUM))
-	var cfg := preset_config(q, is_web())
+	var cfg := Caps.mask(preset_config(q, is_web()))
 
 	vp.scaling_3d_scale = float(cfg.scale)
 	vp.msaa_3d = int(cfg.msaa)
@@ -119,6 +120,7 @@ static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
 	for light in vp.find_children("*", "Light3D", true, false):
 		if light is DirectionalLight3D:
 			light.shadow_enabled = bool(cfg.shadows)
+			light.directional_shadow_max_distance = 100.0 if q >= Quality.HIGH else 60.0
 		elif light is OmniLight3D and light.has_meta("cast_shadow"):
 			light.shadow_enabled = bool(cfg.shadows)
 	for we in vp.find_children("*", "WorldEnvironment", true, false):
@@ -131,7 +133,7 @@ static func apply(tree: SceneTree, data: Dictionary = {}) -> Dictionary:
 			we.environment.adjustment_enabled = bool(cfg.color_grading)
 	for pr in vp.find_children("*", "Node3D", true, false):
 		if pr.has_method("register_material") and pr.has_method("set_enabled"):
-			pr.set_enabled(bool(cfg.planar_reflections), 0.5 if q < Quality.HIGH else 0.65)
+			pr.set_enabled(bool(cfg.planar_reflections), 0.5 if q < Quality.HIGH else 0.65, 2 if q < Quality.HIGH else 1)
 	for cam in vp.find_children("*", "Camera3D", true, false):
 		if cam.get_parent() is SubViewport:
 			continue

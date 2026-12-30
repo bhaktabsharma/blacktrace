@@ -10,9 +10,12 @@ const CityLandmarks := preload("res://scripts/world/city_landmarks.gd")
 const Materials := preload("res://scripts/materials.gd")
 const NorthbridgeDistrict := preload("res://scripts/world/northbridge_district.gd")
 const PlanarReflection := preload("res://scripts/world/planar_reflection.gd")
+const WeatherAudio := preload("res://scripts/world/weather_audio.gd")
+const Footsteps := preload("res://scripts/footsteps.gd")
 const Sound := preload("res://scripts/sound.gd")
 const TransportUI := preload("res://scripts/vehicles/transport_ui.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
+const NpcBehavior := preload("res://scripts/world/npc_behavior.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const WetRoadMat := preload("res://scripts/world/wet_road_mat.gd")
 
@@ -49,6 +52,7 @@ var transport_ui := TransportUI.new()
 var planar_refl := PlanarReflection.new()
 var wet_road_mat: ShaderMaterial
 var rumble := AudioStreamPlayer.new()
+var weather_audio := WeatherAudio.new()
 var ambience := AudioStreamPlayer.new()
 var beep := AudioStreamPlayer.new()
 var show_fps := false
@@ -97,6 +101,7 @@ func _ready() -> void:
 		_action(zones.ironvale, Vector3(0.7, 1.2, 0.7), Vector3(-6, 0.6, z), Color(0.7, 0.3, 0.6), "Buy %s ($%d)" % ITEMS[id], buy_item.bind(id))
 		z += 2.0
 	_sign(zones.ironvale, "Tech Shop", Vector3(-6, 2.2, 2))
+	zones.ironvale.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_action(zones.northbridge, Vector3(1.4, 2.4, 0.3), Vector3(0, 1.2, 15.7), Color(0.35, 0.2, 0.1), "Enter apartment", func(): go("apartment", Vector3(0, 0.05, 1.5), 0.0))
 	_train()
 
@@ -119,6 +124,7 @@ func _ready() -> void:
 	ambience.stream = Sound.make_ambience(3.0, 0.05)
 	rumble.stream = Sound.make_rumble(1.5, 0.22)
 	beep.stream = Sound.make_chime(0.14, 780.0, 0.16)
+	add_child(weather_audio)
 	for audio in [ambience, rumble, beep]:
 		add_child(audio)
 	ambience.play()
@@ -189,6 +195,7 @@ func _sign(parent: Node3D, text: String, pos: Vector3, scale_m := 0.01) -> void:
 func _add_npc(parent: Node3D, pos: Vector3, shirt_color: Color, npc_name: String) -> void:
 	var person := _action(parent, Vector3(0.55, 1.7, 0.4), pos + Vector3(0, 0.85, 0), shirt_color, "Talk to " + npc_name, talk.bind(npc_name))
 	person.get_child(0).hide()
+	person.add_to_group("named_npc")
 	CityBuilder.add_npc_body(person, shirt_color)
 
 func _city(id: String, npc: String, color: Color) -> void:
@@ -229,10 +236,18 @@ func _city(id: String, npc: String, color: Color) -> void:
 		"peds": CityBuilder.spawn_pedestrians(city, -13.0, 13.0),
 	}
 	for end in [-16, 16]:
-		_box_mat(city, Vector3(24, 4.4, 0.4), Vector3(0, 2.2, end), Materials.concrete_panel(color.darkened(0.42)))
+		# The tall wall still blocks the player but is no longer drawn.
+		var wall := _box_mat(city, Vector3(24, 4.4, 0.4), Vector3(0, 2.2, end), Materials.concrete_panel(color))
+		for mesh in wall.find_children("*", "MeshInstance3D", false, false):
+			mesh.hide()
+		_box_mat(city, Vector3(24, 1.1, 0.5), Vector3(0, 0.55, end), Materials.concrete_panel(color.darkened(0.42)))
+		# Facades behind the train and apartment doors.
+		if end < 0 or id == "northbridge":
+			_box_mat(city, Vector3(3.4, 3.6, 0.4), Vector3(3 if end < 0 else 0, 1.8, end), Materials.concrete_panel(color.darkened(0.2)))
+		CityBuilder.skyline(city, signf(end), color)
 
 	# Traffic signal at station crossing + volumetric streetlight shafts
-	CityBuilder.add_traffic_light(city, Vector3(-6.8, 0.08, -10.8), 0.0)
+	city_actors[id]["lamps"] = CityBuilder.add_traffic_light(city, Vector3(-6.8, 0.08, -10.8), 0.0)
 	var bulb_mat := Materials.emissive(Color(1.0, 0.95, 0.8), Color(1.0, 0.84, 0.55), 2.8)
 	for side in [-1, 1]:
 		for z in [-7, 7]:
@@ -240,7 +255,8 @@ func _city(id: String, npc: String, color: Color) -> void:
 			_visual_box(city, Vector3(0.24, 0.1, 0.24), Vector3(side * 6.9, 3.45, z), bulb_mat)
 			var sl := OmniLight3D.new()
 			sl.position = Vector3(side * 6.6, 3.3, z)
-			sl.omni_range = 10.0
+			sl.omni_range = 11.0
+			sl.omni_attenuation = 0.8
 			sl.light_energy = 0.0
 			sl.light_color = Color(1.0, 0.82, 0.55)
 			city.add_child(sl)
@@ -281,14 +297,17 @@ func _city(id: String, npc: String, color: Color) -> void:
 	_action(city, Vector3(1.4, 2.2, 0.3), Vector3(3, 1.1, -15.6), Color(0.1, 0.35, 0.6), "Board train", board)
 	_action(city, Vector3(0.8, 1.8, 0.6), Vector3(-7.6, 0.9, 6.0), Color(0.85, 0.68, 0.15), "Hire Taxi ($25)", _open_taxi.bind(id))
 	CityBuilder.sign3d(city, "TAXI", Vector3(-7.6, 2.1, 6.0), 0.007)
+	city.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_action(city, Vector3(0.8, 1.8, 0.6), Vector3(7.6, 0.9, -8.5), Color(0.18, 0.45, 0.72), "Intercity Bus ($12)", _open_bus.bind(id))
 	CityBuilder.sign3d(city, "BUS", Vector3(7.6, 2.1, -8.5), 0.007)
+	city.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	if id == "northbridge":
 		var car := Car.new()
 		car.position = Vector3(-5.2, 0.05, 8.0)
 		city.add_child(car)
 		cars_list.append(car)
 	_sign(city, npc, Vector3(6, 2.35, 2), 0.007)
+	city.get_child(-1).billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_add_npc(city, Vector3(6, 0.08, 2), color.lightened(0.25), npc)
 
 func _train() -> void:
@@ -456,27 +475,30 @@ func talk(npc: String) -> void:
 		"Rook": "Blackmoor hears things. #nullgate-ops is planning a rail hijack. Check Comms on your computer.",
 		"Alex Lin": "I monitor #harbor-ghost from NetPulse Cafe. Try 'comms' or 'opsmap' on the terminal.",
 	}
+	var extra := NpcBehavior.remark((int(minutes) % 1440) / 60, weather.state)
 	if others.has(npc):
-		say(npc + ": " + others[npc])
+		say(npc + ": " + others[npc] + extra)
 		return
 	var lines := ["Read my mail about the portal, please.", "Good first report. I have a bigger question.", "Can you check that access log?", "Thank you for the help."]
-	say("Maya: " + lines[clampi(jobs.done, 0, 3)])
+	say("Maya: " + lines[clampi(jobs.done, 0, 3)] + extra)
 
 func _update_atmosphere() -> void:
 	var day_frac := fmod(minutes, 1440.0) / 1440.0
 	var hour := (int(minutes) % 1440) / 60
 	var night := hour < 6 or hour >= 19
 	var golden := (hour >= 6 and hour < 8) or (hour >= 17 and hour < 19)
-	var raining := weather.state == Weather.State.RAIN and zone != "apartment" and zone != "train"
-	var overcast := weather.state == Weather.State.OVERCAST and zone != "apartment" and zone != "train"
+	var raining := weather.is_raining() and zone != "apartment" and zone != "train"
+	var foggy := weather.state == Weather.State.FOG and zone != "apartment" and zone != "train"
+	var storm := weather.state == Weather.State.STORM and raining
+	var overcast := (weather.state == Weather.State.OVERCAST or foggy) and zone != "apartment" and zone != "train"
 	var mood := "night" if night else ("rain" if (raining or overcast) else ("golden" if golden else "day"))
 	var refl_sky := Color(0.08, 0.14, 0.24)
 	if night:
-		sky_mat.sky_top_color = Color(0.02, 0.03, 0.08)
-		sky_mat.sky_horizon_color = Color(0.06, 0.10, 0.18)
+		sky_mat.sky_top_color = Color(0.06, 0.09, 0.18)
+		sky_mat.sky_horizon_color = Color(0.22, 0.22, 0.30)
 		env.fog_light_color = Color(0.05, 0.08, 0.14)
 		sun.light_color = Color(0.55, 0.68, 0.95)
-		sun.light_energy = 0.24
+		sun.light_energy = 0.6
 		sun.rotation_degrees = Vector3(-35, 40, 0)
 		refl_sky = Color(0.05, 0.09, 0.16)
 	elif golden:
@@ -496,28 +518,34 @@ func _update_atmosphere() -> void:
 		sun.rotation_degrees = Vector3(-48, 30, 0)
 		refl_sky = Color(0.22, 0.26, 0.32)
 	else:
-		sky_mat.sky_top_color = Color(0.14, 0.38, 0.74)
-		sky_mat.sky_horizon_color = Color(0.62, 0.76, 0.90)
-		env.fog_light_color = Color(0.62, 0.74, 0.86)
-		sun.light_color = Color(1.0, 0.96, 0.88)
+		sky_mat.sky_top_color = Color(0.30, 0.47, 0.70)
+		sky_mat.sky_horizon_color = Color(0.82, 0.81, 0.77)
+		env.fog_light_color = Color(0.76, 0.76, 0.73)
+		sun.light_color = Color(1.0, 0.91, 0.78)
 		sun.light_energy = 1.15
 		sun.rotation_degrees = Vector3(lerpf(-35.0, -70.0, sin(day_frac * PI)), 30, 0)
 		refl_sky = Color(0.28, 0.38, 0.50)
 
-	var wetness := 0.92 if raining else (0.68 if overcast else (0.55 if night else 0.42))
+	var wetness := maxf(weather.wetness, 0.25) if night else weather.wetness
 	planar_refl.set_sky_color(refl_sky, wetness)
 
 	var street_on := hour < 6 or hour >= 18 or raining
-	var street_energy := 1.65 if street_on else 0.0
+	var street_energy := 5.0 if street_on else 0.0
 	for sl in street_lights:
 		sl.light_energy = street_energy
 	for cone in light_cones:
 		cone.visible = street_on
 
 	var heat_lvl: int = int(computer.desktop.shell.skills.heat)
-	if mood != _last_mood:
-		_last_mood = mood
+	var look := "%s|%s|%s" % [mood, foggy, storm]
+	if look != _last_mood:
+		_last_mood = look
 		Atmosphere.apply_mood(env, mood, heat_lvl)
+		CityBuilder.set_window_glow({"night": 1.0, "day": 0.12}.get(mood, 0.5))
+		if foggy:
+			env.fog_density = 0.045
+		elif storm:
+			env.fog_density = 0.024
 
 func _process(delta: float) -> void:
 	minutes += delta
@@ -527,8 +555,16 @@ func _process(delta: float) -> void:
 		for tree in scenery:
 			tree.position.z = wrapf(tree.position.z + 14.0 * delta, -16.0, 18.0)
 	elif city_actors.has(zone):
-		CityBuilder.tick_actors(city_actors[zone].cars, city_actors[zone].peds, delta)
+		var clock := (int(minutes) % 1440) / 60
+		var phase := CityBuilder.signal_phase(minutes)
+		var lamps: Array = city_actors[zone].get("lamps", [])
+		for i in lamps.size():
+			lamps[i].visible = i == phase
+		CityBuilder.tick_actors(city_actors[zone].cars, city_actors[zone].peds, delta, clock < 6 or clock >= 19, weather.is_raining(), weather.state == Weather.State.STORM, phase == 2)
 	weather.update_weather(delta, player.global_position, zone != "apartment" and zone != "train")
+	NpcBehavior.update(get_tree().get_nodes_in_group("named_npc"), player.global_position, delta)
+	weather_audio.update(delta, weather.state, zone != "apartment" and zone != "train")
+	player.set_surface(Footsteps.surface_for(zone, weather.wetness))
 	if rumble.playing != (zone == "train" and left > 0.0):
 		rumble.playing = not rumble.playing
 	computer.desktop.shell.trace.tick(delta, computer.desktop.shell.skills)
@@ -551,9 +587,7 @@ func _process(delta: float) -> void:
 	var tr_str: String = (" | " + computer.desktop.shell.trace.status()) if computer.desktop.shell.trace.active else ""
 	hud.text = "Day %d  %02d:%02d  |  %s%s%s%s%s%s" % [now / 1440 + 1, hour, now % 60, NAMES[zone], w_str, journey, car_str, tr_str, ("\n" + message) if message else ""]
 	if show_fps:
-		var mem_mb: float = OS.get_static_memory_usage() / 1048576.0
-		var draws: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-		hud.text += "  |  FPS %d | RAM %.0fMB | Draws %d" % [Engine.get_frames_per_second(), mem_mb, draws]
+		hud.text += "\n" + preload("res://scripts/graphics/graphics_caps.gd").stats_line()
 
 func save() -> void:
 	var p: Vector3 = player.position - ZONES[zone]

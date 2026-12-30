@@ -3,6 +3,8 @@ extends Control
 
 signal run_command(cmd: String)
 
+const Topology := preload("res://scripts/network/topology.gd")
+var _net_view := false
 var _shell = null
 var _selected := "northbridge"
 var _dossier := RichTextLabel.new()
@@ -58,6 +60,14 @@ func _ready() -> void:
 			run_command.emit(full)
 		)
 		actions.add_child(btn)
+	var net_btn := Button.new()
+	net_btn.text = "Net Map"
+	net_btn.toggle_mode = true
+	net_btn.toggled.connect(func(on: bool):
+		_net_view = on
+		refresh()
+	)
+	actions.add_child(net_btn)
 
 func refresh() -> void:
 	if _map_canvas:
@@ -65,6 +75,8 @@ func refresh() -> void:
 	_update_dossier()
 
 func _on_map_click(event: InputEvent) -> void:
+	if _net_view:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var sz := _map_canvas.size
 		var best := _selected
@@ -80,6 +92,9 @@ func _on_map_click(event: InputEvent) -> void:
 			refresh()
 
 func _draw_map() -> void:
+	if _net_view and _shell:
+		Topology.draw(_map_canvas, Topology.build(_shell.net.HOSTS, _shell.net.found, _shell.net.compromised))
+		return
 	var sz := _map_canvas.size
 	if sz.x < 10 or sz.y < 10:
 		return

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Generates smooth procedural sound effects in code so no audio files are needed.
 
-static func make(seconds: float, freq: float, noise: float, volume: float, loop := false) -> AudioStreamWAV:
+static func make(seconds: float, freq: float, noise: float, volume: float, loop := false, smoothing := 0.04) -> AudioStreamWAV:
 	var rate := 22050
 	var count := int(rate * seconds)
 	var data := PackedByteArray()
@@ -10,7 +10,7 @@ static func make(seconds: float, freq: float, noise: float, volume: float, loop 
 	rng.seed = 7
 	var smooth := 0.0
 	for i in count:
-		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), 0.04)
+		smooth = lerpf(smooth, rng.randf_range(-1.0, 1.0), smoothing)
 		var env := 1.0
 		if not loop:
 			var t := float(i) / count

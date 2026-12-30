@@ -3,7 +3,14 @@ extends RefCounted
 
 const VFS := preload("res://scripts/os/vfs.gd")
 const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills trace cleanlogs tools story comms irc decrypt_chan spoof opsmap satscan triangulate intercept camfeed ais_track bgp_audit hijack_abort bounty"
+const TextTools := preload("res://scripts/os/text_tools.gd")
+const Recon := preload("res://scripts/missions/recon_lab.gd")
 const MAN := {
+	"netdrill": "netdrill  (network enumeration drill)",
+	"recon": "recon  (passive reconnaissance drill)", "dig": "dig name [type]", "crt": "crt domain  (certificate log)",
+	"grades": "grades  (your grade for each reported contract)",
+	"hint": "hint  (unlocks the next of 3 hints for the open contract)",
+	"sort": "sort [-n] [-r] [file]", "uniq": "uniq [-c] [file]  (adjacent lines)", "cut": "cut -d' ' -f1 [file]",
 	"ls": "ls [-l] [-a] [path]", "cd": "cd [dir]", "cat": "cat [file...]", "mkdir": "mkdir [-p] dir...",
 	"cp": "cp [-r] source dest", "mv": "mv source dest", "rm": "rm [-r] [-f] path...",
 	"find": "find [dir] [-name glob]", "grep": "grep [-i] [-n] [-v] text [file...]  (plain text, not regex)",
@@ -180,12 +187,15 @@ func _exec(args: Array, input: String) -> String:
 	var flags := ""
 	var a := []
 	for x in args.slice(1):
-		if cmd not in ["echo", "sudo", "find", "chmod"] and x.begins_with("-") and x.length() > 1:
+		if cmd not in ["echo", "sudo", "find", "chmod", "cut"] and x.begins_with("-") and x.length() > 1:
 			flags += x.substr(1)
 		else:
 			a.append(x)
 	if "/" in cmd:
 		return _run_file(cmd, 1)
+	# Public DNS for the recon drill; lab hosts still go to the virtual network.
+	if cmd == "dig" and not a.is_empty() and Recon.ZONE.has(str(a[0]).to_lower()):
+		return Recon.dig(a[0], a[1] if a.size() > 1 else "A")
 	var out := ""
 	match cmd:
 		"help":
@@ -315,6 +325,23 @@ func _exec(args: Array, input: String) -> String:
 			var at := a.find("-name")
 			var pattern: String = a[at + 1] if at >= 0 and at + 1 < a.size() else "*"
 			out = _walk(_abs(start), start, pattern)
+		"sort", "uniq", "cut":
+			var delim := "\t"
+			var field := 0
+			var files := []
+			for x: String in a:
+				if cmd == "cut" and x.begins_with("-d"):
+					delim = x.substr(2)
+				elif cmd == "cut" and x.begins_with("-f"):
+					field = x.substr(2).to_int()
+				else:
+					files.append(x)
+			var text := input
+			if not files.is_empty():
+				text = ""
+				for f in files:
+					text += _read(f, cmd)
+			out += TextTools.run(cmd, text, flags, delim, field)
 		"grep":
 			if a.is_empty():
 				return _err("usage: grep text [file...]")
@@ -407,6 +434,20 @@ func _exec(args: Array, input: String) -> String:
 			else:
 				out_s += "\nBranches: story choose expose_public | academic_review | quiet_mirror\n"
 			return out_s
+		"grades":
+			return jobs.scorecard()
+		"crt":
+			return Recon.crt(a[0] if not a.is_empty() else "harbor.example")
+		"recon":
+			var reply := Recon.run(a, jobs.hint_levels)
+			jobs._save()
+			return reply
+		"netdrill":
+			var result := Recon.run(a, jobs.hint_levels, Recon.NET_TASKS, "netdrill")
+			jobs._save()
+			return result
+		"hint":
+			return jobs.hint()
 		"mail", "report", "reply", "status", "news":
 			return jobs.run(self, cmd, a)
 		"strings":

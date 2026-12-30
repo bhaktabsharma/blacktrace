@@ -19,3 +19,6 @@ godot --headless --path . -s tests/smoke_test.gd  # Run automated smoke tests
 3. Never execute commands on the host OS; all Linux/Windows/network features are isolated in-game simulations.
 4. Run `tests/smoke_test.gd` after every change (verified automatically via GitHub Actions on every push).
 5. Update `CHANGELOG.md` and `ROADMAP.md` honestly when milestones or features change state.
+
+## Smoke test warning
+`tests/smoke_test.gd` wipes saves. Back them up, then run it with the environment variable `CI=1`.

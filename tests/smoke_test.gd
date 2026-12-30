@@ -11,6 +11,10 @@ func _check(ok: bool, what: String) -> void:
 		failures += 1
 
 func _run() -> void:
+	if OS.get_environment("CI") == "":
+		print("FAIL refused: this test wipes saves. Back them up, then set CI=1.")
+		quit(1)
+		return
 	await process_frame
 	for file in DirAccess.get_files_at("user://"):
 		if file.ends_with(".json"):
@@ -43,6 +47,66 @@ func _run() -> void:
 	_check("root:!" in sh.run("sudo cat /etc/shadow"), "sudo reads shadow")
 	sh.run("grep Failed /var/log/auth.log | grep trace > 'my hits.txt'")
 	_check(sh.run("cat 'my hits.txt'").count("\n") == 1, "pipes, quotes, redirect")
+	sh.run("echo 'beta 1' > ioc.txt")
+	sh.run("echo 'alpha 2' >> ioc.txt")
+	sh.run("echo 'beta 3' >> ioc.txt")
+	var ranked: PackedStringArray = sh.run("cut -d' ' -f1 ioc.txt | sort | uniq -c | sort -rn").split("\n")
+	_check(ranked[0].strip_edges() == "2 beta" and ranked[1].strip_edges() == "1 alpha", "cut, sort and uniq correlate lines")
+	_check("Level 1" in sh.run("hint"), "first hint")
+	var second: String = sh.run("hint")
+	_check("Level 2" in second and not "Level 3" in second, "hints unlock one level at a time")
+	_check("mail.harbor.example" in sh.run("dig harbor.example MX"), "dig returns the MX record")
+	_check("vpn.harbor.example" in sh.run("crt harbor.example"), "certificate log lists subdomains")
+	_check("Correct" in sh.run("recon 1 mail.harbor.example") and "[x]" in sh.run("recon"), "recon task is recorded")
+	_check("Correct" in sh.run("recon 5 subdomain takeover"), "two-word recon answer")
+	_check("Level 1" in sh.run("recon hint 2"), "recon hints unlock")
+	var lab_hosts: Dictionary = load("res://scripts/os/network.gd").HOSTS
+	_check(lab_hosts.web01.ports[80].ends_with("nginx 1.22") and lab_hosts.gateway.ports[53].ends_with("dnsmasq 2.89") and lab_hosts.db01.ports.has(5432), "drill answers match the virtual network")
+	_check("nginx 1.22" in sh.run("nmap -sV web01"), "scanning reveals the version")
+	_check("Correct" in sh.run("netdrill 2 nginx 1.22") and "Level 1" in sh.run("netdrill hint 4"), "network drill works")
+	var book = load("res://scripts/missions/hints.gd")
+	var jobs_list: Array = load("res://scripts/os/missions.gd").JOBS
+	var leaks := 0
+	for i in jobs_list.size():
+		for line: String in book.HINTS[i]:
+			if jobs_list[i].answer.length() > 2 and jobs_list[i].answer in line:
+				leaks += 1
+	_check(book.HINTS.size() == jobs_list.size() and leaks == 0, "all contracts have hints without answers")
+	var card = load("res://scripts/os/missions.gd").new()
+	card.hint_levels = {}
+	card.misses = {}
+	_check(card.grade_for("1").begins_with("A"), "clean contract grades A")
+	card.hint_levels = {"1": 3}
+	_check(card.grade_for("1").begins_with("D"), "full hints lower the grade")
+	var spoilers := 0
+	for n in [10, 13, 14, 15, 16, 17, 18]:
+		for word in ["searchsploit", "nmap", "exploit ", "decrypt_chan", "triangulate", "hijack_abort", "satscan", "bgp_audit"]:
+			if word in card.JOBS[n - 1].body:
+				spoilers += 1
+	_check(spoilers == 0, "late briefs name goals, not commands")
+	_check("NG-RAIL-409" in card.JOBS[12].body and "ng-relay-26" in card.JOBS[13].body and "SP9-BGP-88" in card.JOBS[14].body, "briefs keep required logins and keys")
+	card.grades = {}
+	_check("Rank: Trainee" in card.scorecard(), "new player is a trainee")
+	for i in 6:
+		card.grades[str(i + 1)] = "D (hints 3, wrong answers 0)"
+	_check(card.RANKS[card.rank_index()][0] == "Analyst", "weak grades hold rank back")
+	for i in 18:
+		card.grades[str(i + 1)] = "A (hints 0, wrong answers 0)"
+	_check(card.RANKS[card.rank_index()][0] == "Master Investigator", "clean campaign reaches top rank")
+	var storm_sound = load("res://scripts/world/weather_audio.gd").new()
+	root.add_child(storm_sound)
+	storm_sound.update(0.1, 3, true)
+	_check(storm_sound.rain.playing, "rain plays outdoors")
+	storm_sound.next_thunder = 0.05
+	storm_sound.update(0.1, 3, true)
+	_check(storm_sound.next_thunder >= 12.0, "thunder fires and reschedules")
+	storm_sound.update(0.1, 3, false)
+	_check(not storm_sound.rain.playing, "rain is silent indoors")
+	var steps = load("res://scripts/footsteps.gd")
+	_check(steps.surface_for("apartment", 0.9) == "wood" and steps.surface_for("train", 0.4) == "metal", "indoor step surfaces")
+	_check(steps.surface_for("northbridge", 0.9) == "wet" and steps.surface_for("northbridge", 0.42) == "pavement", "wet streets change the step")
+	_check(steps.stream("wet").data != steps.stream("pavement").data, "surfaces sound different")
+	storm_sound.free()
 	_check("Permission denied" in sh.run("./hello.sh"), "script needs +x")
 	_check(sh.run("chmod +x hello.sh; ./hello.sh") == "Hello from trace\n", "chmod and script")
 	_check(sh.run("mkdir -p a/b; echo hi >> a/b/f; cp -r a c; mv c d; cat d/b/f; rm -r a d; ls a") .begins_with("hi\n"), "mkdir cp mv rm")
@@ -188,8 +252,11 @@ func _run() -> void:
 	_check(hud.get_global_rect().end.y <= hud.get_viewport_rect().size.y, "bottom HUD on screen")
 	_check(world.get_node("Travel").beep.stream.data.size() > 0, "sound generated")
 	var t_nb: Node = world.get_node("Travel")
-	_check(t_nb.city_actors["northbridge"].cars.size() == 2 and t_nb.city_actors["northbridge"].peds.size() == 3, "northbridge traffic and pedestrians")
-	_check(t_nb.weather.label() in ["Clear", "Overcast", "Rain"], "weather system active")
+	_check(t_nb.city_actors["northbridge"].cars.size() == 2 and t_nb.city_actors["northbridge"].peds.size() == 6, "northbridge traffic and pedestrians")
+	_check(get_nodes_in_group("named_npc").size() >= 2, "named characters registered")
+	var tags: Array = t_nb.zones.northbridge.find_children("*", "Label3D", true, false).filter(func(l): return l.text == "Maya Rao")
+	_check(tags.size() == 1 and tags[0].billboard == BaseMaterial3D.BILLBOARD_FIXED_Y, "name tag faces the viewer")
+	_check(t_nb.weather.label() in ["Clear", "Overcast", "Rain", "Storm", "Fog"], "weather system active")
 	var pre_coffee: int = sh2.jobs.money
 	t_nb.buy_coffee()
 	_check(sh2.jobs.money == pre_coffee - 8, "northbridge cafe purchase")
@@ -354,6 +421,83 @@ func _run() -> void:
 	_check(desk.ops_map_app.visible, "ops map tab opens")
 	desk.show_groups()
 	_check(desk.groups_app.visible and desk.groups_list.item_count >= 4, "groups comms tab opens")
+	var caps = load("res://scripts/graphics/graphics_caps.gd")
+	var hi := {"ssao": true, "ssr": true, "volumetric_fog": true, "glow": true}
+	var mob: Dictionary = caps.mask(hi, "mobile")
+	_check(not mob.ssao and not mob.ssr and not mob.volumetric_fog and mob.glow, "mobile masks forward+ effects")
+	_check(caps.mask(hi, "forward_plus") == hi, "forward+ keeps effects")
+	_check(caps.stats_line().contains("FPS"), "stats line builds")
+	var builder = load("res://scripts/world/city_builder.gd")
+	var holder := Node3D.new()
+	builder.visual_box(holder, Vector3(0.2, 0.2, 0.2), Vector3.ZERO, null)
+	builder.visual_box(holder, Vector3(10, 8, 10), Vector3.ZERO, null)
+	_check(holder.get_child(0).visibility_range_end == 45.0, "small props cull at 45 m")
+	_check(holder.get_child(1).visibility_range_end == 0.0, "large geometry is not range culled")
+	holder.free()
+	var weather_script = load("res://scripts/world/weather.gd")
+	var sky = weather_script.new()
+	root.add_child(sky)
+	sky.state = weather_script.State.STORM
+	sky.update_weather(1.0, Vector3.ZERO, true)
+	_check(sky.wetness > 0.15 and sky.wetness < 0.6, "road soaks gradually")
+	var soaked: float = sky.wetness
+	sky.state = weather_script.State.CLEAR
+	sky.update_weather(1.0, Vector3.ZERO, true)
+	_check(sky.wetness < soaked and sky.wetness > 0.15, "road dries slowly")
+	sky.free()
+	var block := Node3D.new()
+	builder.detailed_building(block, Vector3.ZERO, Vector3(4.2, 12.0, 7.6), null, Color.CYAN, Color.CYAN)
+	_check(block.find_children("*", "MultiMeshInstance3D", true, false).size() == 3, "facade detail uses three batches")
+	block.free()
+	var street := Node3D.new()
+	var walkers: Array = builder.spawn_pedestrians(street, -13.0, 13.0)
+	_check(walkers.size() == 6 and builder.crowd_size(6, false, true, true) == 2, "storm thins the crowd")
+	for w in walkers:
+		w.node.position.z = w.max if w.dir > 0 else w.min
+	builder.tick_actors([], walkers, 0.1, true)
+	_check(walkers.filter(func(w): return w.node.visible).size() == 3, "fewer walkers at night")
+	street.free()
+	var cab := Node3D.new()
+	cab.position.z = 5.0
+	var queue := [{"node": cab, "dir": -1.0, "speed": 4.5, "min": -13.0, "max": 13.0}]
+	for tick in 100:
+		builder.tick_actors(queue, [], 0.1, false, false, false, false)
+	_check(absf(cab.position.z + 8.75) < 0.02, "car waits at a red light")
+	builder.tick_actors(queue, [], 0.1)
+	_check(cab.position.z < -8.8, "car drives on green")
+	_check(builder.signal_phase(0.0) == 2 and builder.signal_phase(9.0) == 1 and builder.signal_phase(12.0) == 0, "signal cycles")
+	cab.free()
+	var behave = load("res://scripts/world/npc_behavior.gd")
+	var someone := Node3D.new()
+	root.add_child(someone)
+	behave.update([someone], Vector3(2, 0, 0), 1.0)
+	_check(is_equal_approx(someone.rotation.y, PI / 2.0), "character turns to a nearby player")
+	behave.update([someone], Vector3(40, 0, 0), 1.0)
+	_check(absf(someone.rotation.y) < 0.001, "character turns back")
+	_check(behave.remark(12, 0) == "" and behave.remark(23, 0) != "", "remarks follow the hour")
+	someone.free()
+	var pane: StandardMaterial3D = builder._window(StandardMaterial3D.new())
+	builder.set_window_glow(0.12)
+	_check(is_equal_approx(pane.emission_energy_multiplier, 0.12), "windows dim by day")
+	builder.set_window_glow(1.0)
+	_check(is_equal_approx(pane.emission_energy_multiplier, 1.0), "windows relight at night")
+	var topo = load("res://scripts/network/topology.gd")
+	var hosts: Dictionary = load("res://scripts/os/network.gd").HOSTS
+	var seen: Dictionary = topo.build(hosts, {"web01": [22, 80]}, {})
+	_check(seen.keys() == ["10.10.0.0/24"] and seen["10.10.0.0/24"].size() == 2, "map shows only known hosts")
+	var owned: Dictionary = topo.build(hosts, {"web01": [22, 80]}, {"web01": true})
+	_check(owned.has("10.20.0.0/24"), "owned host reveals its second subnet")
+	var canvas := Control.new()
+	canvas.size = Vector2(900, 500)
+	var drawn := [0]
+	canvas.draw.connect(func():
+		topo.draw(canvas, owned)
+		drawn[0] += 1)
+	root.add_child(canvas)
+	await process_frame
+	await process_frame
+	_check(drawn[0] > 0, "network map draw code runs")
+	canvas.free()
 	print("FAILURES: %d" % failures)
 	quit(failures)
 

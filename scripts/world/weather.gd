@@ -1,7 +1,14 @@
 extends Node3D
-## Lightweight dynamic weather (Clear, Overcast, Rain) with player-attached particle pool.
+## Lightweight dynamic weather (Clear, Overcast, Rain, Storm, Fog) with player-attached particle pool.
 
-enum State { CLEAR = 0, OVERCAST = 1, RAIN = 2 }
+enum State { CLEAR = 0, OVERCAST = 1, RAIN = 2, STORM = 3, FOG = 4 }
+
+## Road wetness each state settles at. Roads soak faster than they dry.
+const WET_TARGET := [0.15, 0.68, 0.92, 1.0, 0.6]
+const SOAK_PER_SEC := 0.05
+const DRY_PER_SEC := 0.012
+
+var wetness := 0.15
 
 var state := State.CLEAR
 var _rain := GPUParticles3D.new()
@@ -35,10 +42,18 @@ func update_weather(delta: float, player_pos: Vector3, outdoors: bool) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = randf_range(75.0, 140.0)
-		state = [State.CLEAR, State.CLEAR, State.OVERCAST, State.RAIN][randi() % 4]
-	_rain.emitting = outdoors and state == State.RAIN
+		state = [State.CLEAR, State.CLEAR, State.CLEAR, State.OVERCAST, State.OVERCAST, State.RAIN, State.STORM, State.FOG][randi() % 8]
+	var target: float = WET_TARGET[state]
+	wetness = move_toward(wetness, target, (SOAK_PER_SEC if target > wetness else DRY_PER_SEC) * delta)
+	var drops := 500 if state == State.STORM else 220
+	if _rain.amount != drops:
+		_rain.amount = drops
+	_rain.emitting = outdoors and is_raining()
 	if _rain.emitting:
 		_rain.global_position = player_pos + Vector3(0, 9.0, 0)
 
+func is_raining() -> bool:
+	return state == State.RAIN or state == State.STORM
+
 func label() -> String:
-	return ["Clear", "Overcast", "Rain"][state]
+	return ["Clear", "Overcast", "Rain", "Storm", "Fog"][state]

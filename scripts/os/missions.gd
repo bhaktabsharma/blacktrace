@@ -1,6 +1,10 @@
 extends RefCounted
 ## Contracts 1-18 (Grey Hack + NITE Team 4 campaign), client mail, money, and reputation.
 
+const Hints := preload("res://scripts/missions/hints.gd")
+## [name, graded contracts needed, average needed (A=4 ... D=1)], highest first.
+const RANKS := [["Master Investigator", 18, 3.5], ["Senior Investigator", 12, 3.0], ["Investigator", 6, 2.5], ["Analyst", 3, 0.0], ["Trainee", 0, 0.0]]
+const POINTS := {"A": 4, "B": 3, "C": 2, "D": 1}
 const SAVE := "user://missions.json"
 const JOBS := [
 	{"subject": "Our orders portal", "pay": 150, "rep": 5, "needs": "",
@@ -31,7 +35,7 @@ const JOBS := [
 		"body": "Maya Rao: Remember 198.51.100.23? Run 'whois 198.51.100.23' to find which gateway host in Blackmoor owns it.\n\nAnswer: report 9 <host>",
 		"answer": "gw-blackmoor", "thanks": "Blackmoor Freight's gateway. We have a trail."},
 	{"subject": "Breach freight01", "pay": 500, "rep": 20, "needs": "FLAG{blackmoor_freight_rce}",
-		"body": "Rook: Pivot through gw-blackmoor (netops / bm-router-26), scan 10.40.0.0/24, use 'searchsploit proftpd', exploit port 21 on freight01, 'decipher' the hash, and submit the flag. Where are they routing stolen ledgers?\n\nAnswer: report 10 <ip>",
+		"body": "Rook: Blackmoor Freight is routing stolen ledgers somewhere. In scope: gw-blackmoor (netops / bm-router-26) and 10.40.0.0/24 behind it. Get into freight01, submit the flag as proof, and tell me the destination.\n\nAnswer: report 10 <ip>",
 		"answer": "10.40.0.99", "thanks": "Vault01 is next."},
 	{"subject": "Windows portal audit", "pay": 450, "rep": 15, "needs": "",
 		"body": "Kade: Check our Windows server win01 (10.10.0.60) via curl win01/status.txt and inspect the Win11 VM Registry (UpdaterSvc). What executable does UpdaterSvc launch?\n\nAnswer: report 11 <exe>",
@@ -40,25 +44,28 @@ const JOBS := [
 		"body": "Dr. Sen: Pivot from freight01 to vault01 (10.40.0.99) and recover /home/vault/ledger.db. Submit the flag and confirm the ledger filename.\n\nAnswer: report 12 <filename>",
 		"answer": "ledger.db", "thanks": "The Blackmoor syndicate is exposed. All cities are safer."},
 	{"subject": "Act 2: Nullgate Signal Intercept", "pay": 550, "rep": 20, "needs": "",
-		"body": "Alex Lin (#harbor-ghost): Nullgate Collective is planning a rail hijack in IRC. Run 'triangulate relay-nb01', 'intercept relay-nb01', and 'decrypt_chan #nullgate-ops NG-RAIL-409'. Read 'comms #nullgate-ops' — which train ID are they hijacking?\n\nAnswer: report 13 <train_id>",
+		"body": "Alex Lin (#harbor-ghost): Nullgate Collective is planning a rail hijack over IRC. Their relay is relay-nb01, the channel is #nullgate-ops, and a source gave me the key NG-RAIL-409. Which train ID are they targeting?\n\nAnswer: report 13 <train_id>",
 		"answer": "BT-409", "thanks": "Confirmed. Stop OP: IRON RAIL before BT-409 reaches Blackmoor spur!"},
 	{"subject": "OP: IRON RAIL (Hijack Prevention)", "pay": 700, "rep": 25, "needs": "FLAG{iron_rail_saved}",
-		"body": "Dr. Sen: Pivot via relay-nb01 (opsec / ng-relay-26), scan 10.50.0.0/24, nmap & exploit dispatch01 port 502, then run 'hijack_abort BT-409'. Which Modbus switch number did Nullgate flip?\n\nAnswer: report 14 <switch_num>",
+		"body": "Dr. Sen: BT-409 is being diverted. In scope: relay-nb01 (opsec / ng-relay-26), 10.50.0.0/24 behind it, and the dispatch01 rail controller. Stop the hijack, then tell me which Modbus switch Nullgate flipped.\n\nAnswer: report 14 <switch_num>",
 		"answer": "4", "thanks": "Switch 4 restored! Cargo Train BT-409 is back on the main line."},
 	{"subject": "Ironvale BGP Route Hijack", "pay": 650, "rep": 25, "needs": "FLAG{bgp_hijack_stopped}",
-		"body": "Mr. Kade: SPECTRE_9 hijacked our exchange routing! Run 'bgp_audit', 'nmap bgp-edge01', 'exploit bgp-edge01 179', and 'decrypt_chan #spectre-relay SP9-BGP-88'. Which rogue ASN was announced?\n\nAnswer: report 15 <asn>",
+		"body": "Mr. Kade: SPECTRE_9 hijacked our exchange routing. In scope: bgp-edge01 and the channel #spectre-relay (recovered key SP9-BGP-88). Shut the hijack down, submit the flag, and name the rogue ASN.\n\nAnswer: report 15 <asn>",
 		"answer": "AS66609", "thanks": "AS66609 filtered. Check #spectre-relay — they're targeting an armored courier next!"},
 	{"subject": "Armored Courier GPS Spoof", "pay": 750, "rep": 25, "needs": "FLAG{courier_gps_restored}",
-		"body": "Rook: SPECTRE_9 is spoofing COURIER-07 from Blackmoor. Run 'satscan blackmoor', 'camfeed blackmoor', pivot via gw-blackmoor, nmap & exploit sdr-tower02 port 9001, then run 'hijack_abort COURIER-07'. What C2 IP controls the spoofer?\n\nAnswer: report 16 <ip>",
+		"body": "Rook: SPECTRE_9 is spoofing the GPS of COURIER-07 from Blackmoor. In scope: gw-blackmoor (same login as before) and the radio host sdr-tower02 behind it. Restore the courier, submit the flag, and give me the C2 IP behind the spoofer.\n\nAnswer: report 16 <ip>",
 		"answer": "10.50.0.99", "thanks": "Courier GPS lock restored. Time to hit their joint C2."},
 	{"subject": "Infiltrate & Counter-Hijack C2", "pay": 850, "rep": 30, "needs": "FLAG{hydra_c2_owned}",
-		"body": "Alex Lin: Forge a misdirection packet into #nullgate-ops ('spoof #nullgate-ops Kestrel abort'), pivot to 10.50.0.0/24, nmap & exploit c2-hydra port 443, and read their heist plan. Which Windows SCADA host is their final fallback?\n\nAnswer: report 17 <host>",
+		"body": "Alex Lin: Nullgate takes its orders from Kestrel, so a forged abort in #nullgate-ops will throw them off. Then take their C2 server, c2-hydra, on 10.50.0.0/24 and submit the flag. Which Windows SCADA host is their final fallback?\n\nAnswer: report 17 <host>",
 		"answer": "scada-win02", "thanks": "HydraC2 neutralized. One final lock in the Harbor Windows VM."},
 	{"subject": "Act 3 Finale: Blackmoor Harbor Lockdown", "pay": 1200, "rep": 40, "needs": "",
-		"body": "Dr. Sen & Maya Rao: Open Win11 VM and inspect C:\\ProgramData\\HarborControl\\lockdown.cfg, then run 'hijack_abort HARBOR-SCADA' and 'story choose <branch>'. Submit the Harbor override token to close the case.\n\nAnswer: report 18 <token>",
+		"body": "Dr. Sen & Maya Rao: The harbor is locked down. The control config is under C:\\ProgramData\\HarborControl on the Win11 VM. Stop the HARBOR-SCADA hijack, decide how this story goes public, and report the override token.\n\nAnswer: report 18 <token>",
 		"answer": "HARBOR-LOCK-26", "thanks": "All syndicate hijackings thwarted across all four cities. BLACKTRACE complete!"}
 ]
 
+var hint_levels := {}
+var misses := {}
+var grades := {}
 var money := 200
 var rep := 0
 var done := 0
@@ -81,11 +88,63 @@ func _init() -> void:
 			rep = int(data.get("rep", rep))
 			done = int(data.get("done", done))
 			choice = int(data.get("choice", choice))
+			hint_levels = data.get("hints", {})
+			misses = data.get("misses", {})
+			grades = data.get("grades", {})
 
 func _save() -> void:
 	var file := FileAccess.open(SAVE, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"money": money, "rep": rep, "done": done, "choice": choice}))
+		file.store_string(JSON.stringify({"money": money, "rep": rep, "done": done, "choice": choice, "hints": hint_levels, "misses": misses, "grades": grades}))
+
+## Each call unlocks the next level for the open contract.
+func hint() -> String:
+	if done >= JOBS.size():
+		return "No open contract.\n"
+	var key := str(done + 1)
+	var level := mini(int(hint_levels.get(key, 0)) + 1, 3)
+	hint_levels[key] = level
+	_save()
+	var out := "Contract %s\n" % key
+	for i in level:
+		out += "Level %d: %s\n" % [i + 1, Hints.HINTS[done][i]]
+	return out
+
+## A needs no hints and no wrong reports; each letter allows more help.
+func grade_for(key: String) -> String:
+	var used := int(hint_levels.get(key, 0))
+	var wrong := int(misses.get(key, 0))
+	var letter := "D"
+	if used == 0 and wrong == 0:
+		letter = "A"
+	elif used <= 1 and wrong <= 1:
+		letter = "B"
+	elif used <= 2 and wrong <= 3:
+		letter = "C"
+	return "%s (hints %d, wrong answers %d)" % [letter, used, wrong]
+
+func average() -> float:
+	var total := 0
+	for key in grades:
+		total += int(POINTS.get(str(grades[key]).left(1), 0))
+	return float(total) / grades.size() if not grades.is_empty() else 0.0
+
+func rank_index() -> int:
+	for i in RANKS.size():
+		if grades.size() >= RANKS[i][1] and average() >= RANKS[i][2]:
+			return i
+	return RANKS.size() - 1
+
+func scorecard() -> String:
+	var at := rank_index()
+	var out := "Rank: %s (%d graded, average %.1f)\n" % [RANKS[at][0], grades.size(), average()]
+	if at > 0:
+		var above: Array = RANKS[at - 1]
+		out += "Next: %s needs %d graded contracts, average %.1f\n" % [above[0], above[1], above[2]]
+	for i in JOBS.size():
+		if grades.has(str(i + 1)):
+			out += "Contract %d: %s\n" % [i + 1, grades[str(i + 1)]]
+	return out
 
 func hud() -> String:
 	var goal := "Type mail on the computer"
@@ -140,6 +199,9 @@ func run(shell, cmd: String, a: Array) -> String:
 				return shell._err("report: that contract is closed or not available")
 			var job: Dictionary = JOBS[done]
 			if a[1] != job.answer:
+				var miss := str(done + 1)
+				misses[miss] = int(misses.get(miss, 0)) + 1
+				_save()
 				return shell._err("Client: that doesn't match what our admin sees. Check again.")
 			if job.needs != "" and job.needs not in shell.net.solved:
 				return shell._err("Client: prove it first (submit the root flag).")
@@ -156,7 +218,9 @@ func run(shell, cmd: String, a: Array) -> String:
 			money += job.pay
 			rep += job.rep
 			done += 1
+			grades[str(done)] = grade_for(str(done))
 			out = "Report accepted: +$%d, reputation +%d. Check mail.\n" % [job.pay, job.rep]
+			out += "Grade: %s\n" % grades[str(done)]
 		"reply":
 			if done < 3 or choice != 0 or not a or a[0] not in ["1", "2"]:
 				return shell._err("reply: nothing to answer, or use reply 1 / reply 2")

@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+- Renderer guard: SSAO, SSR and volumetric fog are only enabled on Forward+.
+- F3 readout adds frame time, objects, triangles, VRAM and renderer.
+- Medium reflections redraw every second frame; sun shadow range is set per preset.
+- Small city props are distance culled.
+- The smoke test refuses to wipe saves unless CI is set.
+- Weather adds storm and fog; roads soak and dry gradually.
+- Buildings from the shared generator get floor ledges and end-wall windows (MultiMesh).
+- Six pedestrians per street; crowds thin at night and in bad weather, and rain changes movement speeds.
+- Street traffic lights cycle, and cars stop on amber and red.
+- Named characters face a nearby player and comment on the hour and weather.
+- Ops Map has a Net Map view built from discovered and owned hosts.
+- The virtual shell has sort, uniq -c and cut for log correlation.
+- New hint command: three levels for each of the 18 contracts, saved with progress.
+- Contracts are graded on hints used and wrong reports (grades command).
+- Briefs for contracts 10 and 13-18 give goal, scope and intel instead of commands.
+- The grades command shows an investigator rank based on contract grades.
+- Rain and thunder audio, silent indoors.
+- Footsteps differ on wood, train floor, dry pavement and wet streets.
+- Fixed mirrored contact name tags and TAXI/BUS signs; added tests/visual_capture.gd.
+- Warmer daylight, dimmer daytime windows, and a distant skyline instead of visible end walls.
+- Brighter nights, fewer puddles in clear weather, and two more mirrored signs fixed.
+- Stronger streetlamps and a drier road on clear nights.
+- Phase 01 recon drill: dig, crt and recon commands with three-level hints.
+- Landing page has a Windows download button.
+- Phase 02 network enumeration drill (netdrill).
+- Added docs/AUDIT.md and three smoke checks.
+
 ## [5.0.0] — Two-Build Pipeline, Trace/Heat, Seeded Networks, Tools & Story Slice
 - **Phase 2 (Fixes):** Removed ceiling blotch normal map (`wall_plaster()`), fixed `car.gd` velocity-based collision damage, added `StaticBody3D` collision to moving traffic, fixed `whois` password leak & `netmap` undiscovered host leak, wired `skills.add_heat()`, and un-hardcoded `exploit`/`decipher`.
 - **Phase 3 (Two-Build Pipeline):** Switched Windows desktop renderer to `forward_plus` while keeping Web on `gl_compatibility`, added `OS.has_feature("web")` preset separation in `scripts/settings.gd` (SSAO/SSR/volumetric fog on Windows High, lightweight Web defaults), and added CI build-size reporting.

@@ -6,6 +6,7 @@ const CharacterVisual := preload("res://scripts/character_visual.gd")
 const PhoneUI := preload("res://scripts/ui/phone_ui.gd")
 const PlayerProfile := preload("res://scripts/player_profile.gd")
 const Settings := preload("res://scripts/settings.gd")
+const Footsteps := preload("res://scripts/footsteps.gd")
 const Sound := preload("res://scripts/sound.gd")
 const UITheme := preload("res://scripts/ui_theme.gd")
 
@@ -33,6 +34,7 @@ var _sit_return := Vector3.ZERO
 var _prompt := ""
 var _bob := 0.0
 var _step_timer := 0.0
+var surface := "pavement"
 var _step_audio := AudioStreamPlayer.new()
 var _base_fov := 78.0
 var _sensitivity := 0.0022
@@ -47,6 +49,11 @@ var _mute_btn: Button
 var _sens_label: Label
 var _fov_label: Label
 var _custom_buttons := {}
+
+func set_surface(value: String) -> void:
+	if value != surface:
+		surface = value
+		_step_audio.stream = Footsteps.stream(value)
 
 func _ready() -> void:
 	capsule.radius = 0.3

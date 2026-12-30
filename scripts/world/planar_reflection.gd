@@ -8,6 +8,8 @@ var viewport: SubViewport = null
 var refl_cam: Camera3D = null
 var _materials: Array[ShaderMaterial] = []
 var _headless := false
+var update_every := 1
+var _frame := 0
 
 func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
@@ -36,7 +38,9 @@ func register_material(mat: ShaderMaterial) -> void:
 		_materials.append(mat)
 	_sync_material(mat)
 
-func set_enabled(state: bool, scale_res := 0.5) -> void:
+func set_enabled(state: bool, scale_res := 0.5, every := -1) -> void:
+	if every > 0:
+		update_every = every
 	if _headless or viewport == null:
 		enabled = false
 		return
@@ -74,6 +78,14 @@ func _process(_delta: float) -> void:
 	var main_cam := root_vp.get_camera_3d()
 	if main_cam == null or main_cam == refl_cam:
 		return
+	# Lower presets redraw the reflection on every Nth frame only.
+	if update_every > 1:
+		_frame += 1
+		if _frame % update_every != 0:
+			return
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	refl_cam.fov = main_cam.fov
 	refl_cam.near = main_cam.near
 	refl_cam.far = main_cam.far
