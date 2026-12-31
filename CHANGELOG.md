@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Campaign: first data-driven recon mission (`campaign` command, evidence checks, hints, report).
 - Night: lighter asphalt so streetlamps show on a dry road.
 - Night: added a cool ambient fill so buildings and streets are readable.
 - Create the station FogVolume only on Forward+ (stops the OpenGL fog shader error).

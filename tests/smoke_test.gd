@@ -498,6 +498,19 @@ func _run() -> void:
 	await process_frame
 	_check(drawn[0] > 0, "network map draw code runs")
 	canvas.free()
+	var camp = load("res://scripts/missions/campaign.gd")
+	var term = load("res://scripts/os/shell.gd").new()
+	term.jobs.hint_levels.erase("campaign:recon_01")
+	_check("No evidence" in term.run("campaign answer mail.harbor.example"), "campaign needs evidence")
+	term.run("dig harbor.example MX")
+	_check("Not correct" in term.run("campaign answer wrong.example"), "campaign rejects wrong answer")
+	_check("Hint 1/3" in term.run("campaign hint"), "campaign hint unlocks")
+	var last := ""
+	for o: Dictionary in camp.mission().objectives:
+		for need: String in o.evidence:
+			term.run(need)
+		last = term.run("campaign answer " + camp.expected(o))
+	_check("Score 85, grade B" in last, "campaign completes and grades")
 	print("FAILURES: %d" % failures)
 	quit(failures)
 

@@ -5,9 +5,10 @@ const VFS := preload("res://scripts/os/vfs.gd")
 const COMMANDS := "pwd ls cd cat touch mkdir cp mv rm find grep chmod chown whoami id groups ps kill top echo export env history man help clear sh sudo ip ifconfig ss netstat arp dig wget ping scan nmap enum curl netmap ssh exit challenges submit mail report reply status news strings sha256sum base64 file xxd journalctl recover sandbox apt systemctl nslookup whois traceroute searchsploit vulndb exploit decipher skills trace cleanlogs tools story comms irc decrypt_chan spoof opsmap satscan triangulate intercept camfeed ais_track bgp_audit hijack_abort bounty"
 const TextTools := preload("res://scripts/os/text_tools.gd")
 const Recon := preload("res://scripts/missions/recon_lab.gd")
+const Campaign := preload("res://scripts/missions/campaign.gd")
 const MAN := {
 	"netdrill": "netdrill  (network enumeration drill)",
-	"recon": "recon  (passive reconnaissance drill)", "dig": "dig name [type]", "crt": "crt domain  (certificate log)",
+	"recon": "recon  (passive reconnaissance drill)", "dig": "dig name [type]", "crt": "crt domain  (certificate log)", "campaign": "campaign [hint | answer <value>]  (evidence-based mission)",
 	"grades": "grades  (your grade for each reported contract)",
 	"hint": "hint  (unlocks the next of 3 hints for the open contract)",
 	"sort": "sort [-n] [-r] [file]", "uniq": "uniq [-c] [file]  (adjacent lines)", "cut": "cut -d' ' -f1 [file]",
@@ -193,6 +194,8 @@ func _exec(args: Array, input: String) -> String:
 			a.append(x)
 	if "/" in cmd:
 		return _run_file(cmd, 1)
+	if cmd in ["dig", "crt"] and Campaign.observe(jobs.hint_levels, cmd, a):
+		jobs._save()
 	# Public DNS for the recon drill; lab hosts still go to the virtual network.
 	if cmd == "dig" and not a.is_empty() and Recon.ZONE.has(str(a[0]).to_lower()):
 		return Recon.dig(a[0], a[1] if a.size() > 1 else "A")
@@ -436,6 +439,10 @@ func _exec(args: Array, input: String) -> String:
 			return out_s
 		"grades":
 			return jobs.scorecard()
+		"campaign":
+			var text := Campaign.run(a, jobs.hint_levels)
+			jobs._save()
+			return text
 		"crt":
 			return Recon.crt(a[0] if not a.is_empty() else "harbor.example")
 		"recon":

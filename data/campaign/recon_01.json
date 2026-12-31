@@ -1,0 +1,18 @@
+{"id":"recon_01","title":"Harbor Freight: what is exposed?",
+"briefing":"A client wants to know what outsiders can learn about harbor.example. Fictional company.",
+"scope":"Passive DNS and certificate lookups only. No scanning.",
+"follow_up":"Client action: remove the dangling CNAME, then review SPF senders.",
+"objectives":[
+{"ask":"Which host receives the company's mail?","finding":"Mail host:","name":"harbor.example","type":"MX","evidence":["dig harbor.example mx"],
+"hints":["DNS publishes where mail goes.","Mail routing has its own record type.","Use dig on the domain and request that type."],
+"explain":"MX records name the mail servers. Testers use them to map email exposure. Related: A, NS, SPF. Practise by also looking up the host's address."},
+{"ask":"Which outside IP may send mail as this domain?","finding":"Allowed sender:","name":"harbor.example","type":"TXT","pattern":"ip4:([0-9.]+)","evidence":["dig harbor.example txt"],
+"hints":["The domain publishes a sender policy.","SPF is stored as free text in DNS.","Query the text record and read the ip4 part."],
+"explain":"SPF lists who may send mail. It shows third-party systems and spoofing risk (-all rejects others). Related: DKIM, DMARC. Practise reading ~all against -all."},
+{"ask":"Which name suggests a remote access service?","finding":"Remote access:","answer":"vpn.harbor.example","evidence":["crt harbor.example"],
+"hints":["Some names are public without guessing.","Issued certificates are logged openly.","Search the certificate log for the domain."],
+"explain":"Certificate transparency logs expose subdomains without touching the target. Used early to find entry points. Related: subdomain enumeration. Practise sorting names by risk."},
+{"ask":"Which subdomain points to a service that no longer resolves?","finding":"Dangling record:","answer":"dev.harbor.example","evidence":["dig dev.harbor.example","dig old-build.hosting.example"],
+"hints":["Follow where each name leads.","An alias can outlive its target.","Dig the suspicious name, then dig what it points to."],
+"explain":"A CNAME to a missing service can allow subdomain takeover if someone else can claim the target. Fix: delete the record. A failed lookup alone does not prove it is claimable."}
+]}
