@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Campaign: third mission (web security) on the shop01 training app.
 - Campaign: second mission (enumeration), proven from command output.
 - Campaign: first data-driven recon mission (`campaign` command, evidence checks, hints, report).
 - Night: lighter asphalt so streetlamps show on a dry road.

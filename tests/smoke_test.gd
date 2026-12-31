@@ -525,6 +525,15 @@ func _run() -> void:
 		_check("Correct" in last, "enum objective %d proven and accepted" % (i + 1))
 	_check(term.host == "web01", "foothold reached through login, not set by the test")
 	_check("Score 100, grade A" in last, "enum report")
+	term.run("exit")
+	term.jobs.hint_levels.erase("campaign:web_01")
+	var web: Array = camp.load_mission("web_01").objectives
+	var tries := ["curl 'shop01/login?user=admin&pass=x'", "curl shop01/invoice?id=1000", "curl 'shop01/search?q=<script>alert(1)</script>'", "curl \"shop01/login?user=admin'--&pass=x\"", "curl shop01/download?file=../secret/flag.txt"]
+	for i in 5:
+		term.run(tries[i])
+		last = term.run("campaign answer " + camp.expected(web[i]))
+		_check("Correct" in last, "web objective %d proven and accepted" % (i + 1))
+	_check("Score 100, grade A" in last, "web report")
 	print("FAILURES: %d" % failures)
 	quit(failures)
 

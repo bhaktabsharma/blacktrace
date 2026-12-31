@@ -1,0 +1,21 @@
+{"id":"web_01","title":"Northbridge Shop: can it be trusted?",
+"briefing":"The shop owner authorised a test of the fictional training app on shop01.",
+"scope":"shop01 only, using curl inside the game.",
+"follow_up":"Client action: fix server-side access checks and input handling, then retest.",
+"objectives":[
+{"ask":"Which HTTP status code does a failed login return?","finding":"Failed login status:","answer":"401","proof":"401 Wrong username","tools":["curl"],
+"hints":["Watch how the server says no.","Status codes summarise each response.","Request the home page, then try its login link with a wrong password."],
+"explain":"401 means authentication failed. Testers compare status codes and messages for leaks. Related: 403, 404, 500. Practise telling authentication from authorisation."},
+{"ask":"Which invoice number can you read that belongs to someone else?","finding":"Exposed invoice:","answer":"1000","proof":"Invoice 1000 (admin)","tools":["curl"],
+"hints":["Look at how records are chosen.","A number in the URL may not be checked against its owner.","Open your own invoice, then try neighbouring numbers."],
+"explain":"This is IDOR, a broken access control. Check it wherever a request names an object. Fix: verify ownership on the server. Related: APIs, unguessable IDs (not enough alone)."},
+{"ask":"Make the search page run a script. Which flag appears?","finding":"Reflected XSS:","answer":"FLAG{reflected_xss}","proof":"FLAG{reflected_xss}","tools":["curl"],
+"hints":["See what the page repeats back.","Unencoded input can become code in a browser.","Send a small script tag with an alert as the search text, with the URL in quotes."],
+"explain":"Reflected XSS runs attacker script in a victim's browser. Fix: encode output; add a Content-Security-Policy as a second layer. Related: stored and DOM XSS."},
+{"ask":"Log in as admin without the password. Which flag appears?","finding":"SQL injection:","answer":"FLAG{sql_injection}","proof":"FLAG{sql_injection}","tools":["curl"],
+"hints":["Test how the login handles unusual characters.","A quote that causes an error suggests input reaches the query.","Close the name string early and comment out the password check. Quote the URL."],
+"explain":"SQL injection happens when input becomes part of the query. Fix: parameterised queries and least-privilege database accounts. Related: error-based and blind SQLi."},
+{"ask":"Read a file outside the download folder. Which flag appears?","finding":"Path traversal:","answer":"FLAG{path_traversal}","proof":"FLAG{path_traversal}","tools":["curl"],
+"hints":["The download page takes a file name.","Relative paths can climb out of a folder.","Go up one level, then use what the error message reveals."],
+"explain":"Path traversal reaches files the app never meant to serve. Fix: resolve the path and allow only known files. Related: file inclusion, upload checks. Also stop errors naming folders."}
+]}

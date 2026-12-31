@@ -3,7 +3,7 @@ extends RefCounted
 
 const Recon := preload("res://scripts/missions/recon_lab.gd")
 const Network := preload("res://scripts/os/network.gd")
-const IDS := ["recon_01", "enum_01"]
+const IDS := ["recon_01", "enum_01", "web_01"]
 
 static func load_mission(id: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign/%s.json" % id))
