@@ -10,7 +10,7 @@
 "hints":["The port number is only half the story.","Services announce themselves in banners.","Use version detection and copy the software and version."],
 "explain":"Banners let you match software to known weaknesses, but they can be hidden or false. Related: nmap -sV. Fix: keep software patched and limit disclosure."},
 {"ask":"Which second subnet is web01 connected to? (CIDR)","finding":"Second subnet:","subnet_of":"web01","proof":"10.20.0.2","tools":["ip","ifconfig"],"on":"web01",
-"hints":["Look at the network from the server's side.","A dual-homed host has two interfaces.","Get a shell on web01, then list its interfaces."],
+"hints":["Look at the network from the server's side.","A dual-homed host has two interfaces.","Check web01's robots.txt for exposed files, log in over SSH, then list the interfaces."],
 "explain":"A dual-homed server can bridge segments that should be separate. Related: pivoting, firewall rules. Practise turning an address and /24 into a network address."},
 {"ask":"Which database service runs behind web01? (name version)","finding":"Internal database:","service_of":"db01","port":5432,"proof":"5432/tcp open","tools":["nmap","scan"],"on":"web01",
 "hints":["Your own machine cannot see everything.","Scan from a host that has a route to the target.","From web01, scan db01 and read the database line."],

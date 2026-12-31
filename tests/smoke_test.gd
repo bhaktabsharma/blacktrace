@@ -515,13 +515,15 @@ func _run() -> void:
 	term.host = "blacktrace"
 	term.run("echo '80/tcp open  http nginx'")
 	_check("No evidence" in term.run("campaign answer 80"), "echo cannot fake evidence")
-	var cmds := ["nmap -sV web01", "nmap -sV web01", "ip a", "nmap -sV db01"]
+	var route := [["nmap -sV web01"], ["nmap -sV web01"], ["curl web01/backup/app.conf.bak", "ssh deploy@web01", "Spring2026!", "ip a"], ["nmap -sV db01"]]
 	var objectives: Array = camp.load_mission("enum_01").objectives
+	_check("/backup/" in term.run("curl web01/robots.txt") and "app.conf.bak" in term.run("curl web01/backup/"), "web01 route is discoverable")
 	for i in 4:
-		term.host = objectives[i].get("on", "blacktrace")
-		term.run(cmds[i])
+		for line: String in route[i]:
+			term.run(line)
 		last = term.run("campaign answer " + camp.expected(objectives[i]))
 		_check("Correct" in last, "enum objective %d proven and accepted" % (i + 1))
+	_check(term.host == "web01", "foothold reached through login, not set by the test")
 	_check("Score 100, grade A" in last, "enum report")
 	print("FAILURES: %d" % failures)
 	quit(failures)
