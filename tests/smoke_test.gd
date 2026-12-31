@@ -511,6 +511,18 @@ func _run() -> void:
 			term.run(need)
 		last = term.run("campaign answer " + camp.expected(o))
 	_check("Score 85, grade B" in last, "campaign completes and grades")
+	term.jobs.hint_levels.erase("campaign:enum_01")
+	term.host = "blacktrace"
+	term.run("echo '80/tcp open  http nginx'")
+	_check("No evidence" in term.run("campaign answer 80"), "echo cannot fake evidence")
+	var cmds := ["nmap -sV web01", "nmap -sV web01", "ip a", "nmap -sV db01"]
+	var objectives: Array = camp.load_mission("enum_01").objectives
+	for i in 4:
+		term.host = objectives[i].get("on", "blacktrace")
+		term.run(cmds[i])
+		last = term.run("campaign answer " + camp.expected(objectives[i]))
+		_check("Correct" in last, "enum objective %d proven and accepted" % (i + 1))
+	_check("Score 100, grade A" in last, "enum report")
 	print("FAILURES: %d" % failures)
 	quit(failures)
 

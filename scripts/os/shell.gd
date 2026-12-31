@@ -72,6 +72,8 @@ func run(line: String) -> String:
 	if line.strip_edges() != "":
 		history.append(line)
 	var out := _script(line)
+	if Campaign.prove(jobs.hint_levels, line, host, out + errors):
+		jobs._save()
 	fs.save()
 	return out + errors
 
